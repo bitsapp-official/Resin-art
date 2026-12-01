@@ -85,7 +85,7 @@ class ContactPageContentResource extends Resource
                                 Forms\Components\TextInput::make('studio_email')
                                     ->label('Contact / Workshop Email')
                                     ->email()
-                                    ->default('concierge@solitairefinejewels.com')
+                                    ->default('concierge@aelinajewel.com')
                                     ->required()
                                     ->maxLength(255),
 

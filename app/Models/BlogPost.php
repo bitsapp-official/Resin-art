@@ -40,6 +40,7 @@ class BlogPost extends Model
             'the-art-of-micro-prong-stone-setting' => 'images/catalog/diamond_eternity_band.jpg',
             'commissioning-a-bespoke-engagement-ring' => 'images/catalog/emerald_cut_ring.jpg',
             'inside-the-solitaire-atelier' => 'images/catalog/diamond_tennis_bracelet.jpg',
+            'inside-the-aelina-jewel-atelier' => 'images/catalog/diamond_tennis_bracelet.jpg',
             7 => 'images/catalog/diamond_solitaire_ring.jpg',
             8 => 'images/catalog/temple_gold_bangle.jpg',
             9 => 'images/catalog/diamond_ring_box.jpg',

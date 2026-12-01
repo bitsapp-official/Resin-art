@@ -102,7 +102,7 @@ class HomeController extends Controller
 
         // 8. Dynamic Quote, Story & Bespoke Jewellery Settings
         $homeQuoteText       = SiteSetting::get('home_quote_text', 'A diamond does not merely capture light — it immortalises the moments that define your life.');
-        $homeQuoteAuthor     = SiteSetting::get('home_quote_author', 'Master Jeweller · Solitaire Atelier');
+        $homeQuoteAuthor     = SiteSetting::get('home_quote_author', 'Master Jeweller · Aelina Jewel Atelier');
         $homeStoryImage      = SiteSetting::get('home_story_image', 'images/hero/jewellery_necklace_banner.jpg');
         $homeStoryTag        = SiteSetting::get('home_story_tag', 'THE ATELIER HERITAGE');
         $homeStoryTitle      = SiteSetting::get('home_story_title', 'Heirlooms born of gold, fire, and light.');

@@ -1,4 +1,4 @@
-<x-app-layout title="Journal — Solitaire Fine Jewels">
+<x-app-layout title="Journal — Aelina Jewel">
 
     <!-- Structured Data (JSON-LD BlogPosting Schema) -->
     @php
@@ -16,7 +16,7 @@
             ],
             'publisher' => [
                 '@type' => 'Organization',
-                'name' => 'Solitaire Fine Jewels',
+                'name' => 'Aelina Jewel',
             ],
         ]);
     @endphp

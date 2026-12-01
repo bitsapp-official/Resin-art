@@ -1,4 +1,4 @@
-<x-app-layout title="Saved Wishlist — Solitaire Fine Jewels">
+<x-app-layout title="Saved Wishlist — Aelina Jewel">
     <div class="max-w-[1200px] mx-auto w-full min-w-0 px-3.5 sm:px-6 lg:px-12 pt-2 sm:pt-4 pb-12 sm:pb-16">
 
         <!-- Alerts -->

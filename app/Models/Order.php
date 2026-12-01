@@ -12,7 +12,7 @@ class Order extends Model
     use HasFactory;
 
     // ─── ORDER STATUS CONSTANTS (STANDARD E-COMMERCE) ────────────────────────
-    const STATUS_PENDING_PAYMENT = 'PENDING_PAYMENT'; // Awaiting online payment on Stripe
+    const STATUS_PENDING_PAYMENT = 'PENDING_PAYMENT'; // Awaiting online payment via Razorpay
     const STATUS_CONFIRMED       = 'CONFIRMED';       // Order confirmed / Payment received
     const STATUS_PROCESSING      = 'PROCESSING';      // Order is being processed & packed
     const STATUS_SHIPPED         = 'SHIPPED';         // Dispatched with courier

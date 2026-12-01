@@ -18,7 +18,7 @@ class EditRefundRequest extends EditRecord
                 ->color('warning')
                 ->requiresConfirmation()
                 ->modalHeading('Approve Refund Request')
-                ->modalDescription('Approve this customer refund request. Once approved, the "Process Stripe Refund" action will become available.')
+                ->modalDescription('Approve this customer refund request. Once approved, the "Process Razorpay Refund" action will become available.')
                 ->visible(fn (): bool => $this->record->status === 'REQUESTED')
                 ->action(function () {
                     $this->record->update([
@@ -40,34 +40,34 @@ class EditRefundRequest extends EditRecord
 
                     \Filament\Notifications\Notification::make()
                         ->title('Refund Request Approved')
-                        ->body('Status updated to APPROVED. You may now click "Process Stripe Refund".')
+                        ->body('Status updated to APPROVED. You may now click "Process Razorpay Refund".')
                         ->success()
                         ->send();
 
                     $this->fillForm();
                 }),
 
-            \Filament\Actions\Action::make('process_stripe_refund')
-                ->label('Process Stripe Refund')
+            \Filament\Actions\Action::make('process_razorpay_refund')
+                ->label('Process Razorpay Refund')
                 ->icon('heroicon-o-credit-card')
                 ->color('success')
                 ->requiresConfirmation()
-                ->modalHeading('Execute Stripe Online Refund')
-                ->modalDescription(fn (): string => "This will issue a real refund of ₹" . number_format($this->record->amount, 2) . " via Stripe API directly to the patron's payment card and mark the order cancelled.")
-                ->visible(fn (): bool => $this->record->status === 'APPROVED' && empty($this->record->stripe_refund_id))
+                ->modalHeading('Execute Razorpay Online Refund')
+                ->modalDescription(fn (): string => "This will issue a real refund of ₹" . number_format($this->record->amount, 2) . " via Razorpay API directly to the patron's original payment method and mark the order cancelled.")
+                ->visible(fn (): bool => $this->record->status === 'APPROVED' && empty($this->record->gateway_refund_id))
                 ->action(function () {
                     try {
-                        $result = \App\Services\StripeRefundService::processRefund($this->record);
+                        $result = \App\Services\RazorpayRefundService::processRefund($this->record);
                         \Filament\Notifications\Notification::make()
-                            ->title('Stripe Refund Successful')
-                            ->body("Refund ID: {$result['stripe_refund_id']} for ₹" . number_format($result['amount'], 2))
+                            ->title('Razorpay Refund Successful')
+                            ->body("Refund ID: {$result['razorpay_refund_id']} for ₹" . number_format($result['amount'], 2))
                             ->success()
                             ->send();
 
                         $this->fillForm();
                     } catch (\Throwable $e) {
                         \Filament\Notifications\Notification::make()
-                            ->title('Stripe Refund Failed')
+                            ->title('Razorpay Refund Failed')
                             ->body($e->getMessage())
                             ->danger()
                             ->send();
@@ -84,7 +84,7 @@ class EditRefundRequest extends EditRecord
                         ->required()
                         ->placeholder('e.g. Beyond cancellation window or artwork already custom dispatched.'),
                 ])
-                ->visible(fn (): bool => in_array($this->record->status, ['REQUESTED', 'APPROVED']) && empty($this->record->stripe_refund_id))
+                ->visible(fn (): bool => in_array($this->record->status, ['REQUESTED', 'APPROVED']) && empty($this->record->gateway_refund_id))
                 ->action(function (array $data) {
                     $this->record->update([
                         'status'      => 'REJECTED',

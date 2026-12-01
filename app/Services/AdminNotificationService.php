@@ -16,8 +16,8 @@ class AdminNotificationService
         // Find all admin users
         $admins = User::where('is_admin', true)
             ->orWhere('id', 1)
-            ->orWhere('email', config('atelier.admin_email', 'admin@solitairefinejewels.com'))
-            ->orWhere('email', 'admin@maisonresine.com')
+            ->orWhere('email', config('atelier.admin_email', 'admin@aelinajewel.com'))
+            ->orWhere('email', 'admin@aelinajewel.com')
             ->get();
 
         if ($admins->isEmpty()) {

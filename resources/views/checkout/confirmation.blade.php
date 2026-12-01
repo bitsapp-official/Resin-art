@@ -1,4 +1,4 @@
-<x-app-layout title="Order Confirmed — Solitaire Fine Jewels">
+<x-app-layout title="Order Confirmed — Aelina Jewel">
     <div class="max-w-[920px] mx-auto w-full min-w-0 px-4 sm:px-6 py-10 sm:py-20 text-center space-y-8 sm:space-y-10">
 
         <!-- Top Centered Hero Header -->
@@ -115,23 +115,7 @@
                             @else
                                 <span class="font-medium text-[#1C1917] block truncate">{{ $item->product_name }}</span>
                             @endif
-                            <div class="flex items-center gap-1.5 flex-wrap pt-0.5 pb-1">
-                                @if($purity)
-                                    <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-2 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $purity }}</span>
-                                @endif
-                                @if($color)
-                                    <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-2 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $color }}</span>
-                                @endif
-                                @if($size)
-                                    <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-2 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $size }}</span>
-                                @endif
-                                @if($carat)
-                                    <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-2 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $carat }}</span>
-                                @endif
-                                @if($clarity)
-                                    <span class="text-[9px] uppercase tracking-wider bg-[#EFE8DC] text-[#7A6038] px-2 py-0.5 rounded border border-[#D5C2A5] font-semibold">💎 {{ $clarity }}</span>
-                                @endif
-                            </div>
+                            <x-variant-badges :purity="$purity" :color="$color" :size="$size" :carat="$carat" :clarity="$clarity" />
                             <span class="text-[10px] text-[#78716C] font-mono">Qty: {{ $item->quantity }} &bull; {{ $orderSymbol }} {{ number_format($item->unit_price, $decimals) }}</span>
                         </div>
                         <span class="font-medium text-[#1C1917] shrink-0 font-sans">{{ $orderSymbol }} {{ number_format($item->subtotal, $decimals) }}</span>

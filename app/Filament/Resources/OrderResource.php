@@ -67,12 +67,12 @@ class OrderResource extends Resource
                             ->label('Payment Status')
                             ->options([
                                 'unpaid'   => 'Unpaid (Payment Not Completed)',
-                                'paid'     => 'Paid (Captured via Stripe)',
+                                'paid'     => 'Paid (Captured via Razorpay)',
                                 'refunded' => 'Refunded',
                                 'failed'   => 'Failed / Declined',
                             ])
                             ->disabled()
-                            ->helperText("Automated by Stripe. 'Unpaid' means customer reached Stripe Checkout but did not finish the card transaction.")
+                            ->helperText("Automated by Razorpay. 'Unpaid' means customer initiated Razorpay Checkout but did not complete the payment.")
                             ->required(),
                         Forms\Components\TextInput::make('payment_method')
                             ->label('Payment Method')

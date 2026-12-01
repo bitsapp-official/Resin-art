@@ -1,4 +1,4 @@
-<x-app-layout :title="$page->meta_title ?? ($page->title . ' — Solitaire Fine Jewels')">
+<x-app-layout :title="$page->meta_title ?? ($page->title . ' — Aelina Jewel')">
     <div class="min-h-[70vh] max-w-4xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 pb-12 sm:pb-16 space-y-6 sm:space-y-8 w-full min-w-0">
         
         {{-- Header block --}}

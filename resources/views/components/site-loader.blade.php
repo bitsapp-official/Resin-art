@@ -28,13 +28,13 @@
     {{-- Center Branded Reveal Content --}}
     <div class="relative z-10 flex flex-col items-center px-6 text-center select-none">
         
-        {{-- Brand Serif Logo --}}
-        <div class="font-editorial text-4xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light tracking-tight leading-none animate-brand-reveal">
-            {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') }}
+        {{-- Official Brand Logo Reveal (Inline SVG for instant 0ms first-frame paint) --}}
+        <div class="animate-brand-reveal">
+            <x-brand-logo width="240" height="129" class="w-48 sm:w-60 lg:w-72 h-auto mx-auto" />
         </div>
 
         {{-- Subtitle --}}
-        <div class="text-[9.5px] uppercase tracking-[0.38em] font-medium text-[#8E877D] mt-3 animate-brand-reveal-sub">
+        <div class="text-[9.5px] uppercase tracking-[0.38em] font-medium text-[#8E877D] mt-4 animate-brand-reveal-sub">
             Certified Natural Diamonds &middot; Fine Gold
         </div>
 

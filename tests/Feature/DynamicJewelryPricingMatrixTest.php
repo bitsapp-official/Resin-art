@@ -9,7 +9,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\BullionPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Stripe\StripeClient;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 
@@ -393,8 +393,9 @@ class DynamicJewelryPricingMatrixTest extends TestCase
         $this->actingAs($user);
 
         config([
-            'services.stripe.secret' => 'sk_test_mock_secret_key_12345',
-            'services.stripe.currency' => 'inr',
+            'services.razorpay.key' => 'rzp_test_mock_key_12345',
+            'services.razorpay.secret' => 'rzp_test_mock_secret_12345',
+            'services.razorpay.currency' => 'INR',
         ]);
 
         $product = Product::create([
@@ -446,20 +447,19 @@ class DynamicJewelryPricingMatrixTest extends TestCase
         // 2. Tamper the cart item directly in DB to 5.00 (simulating attack)
         CartItem::where('product_id', $product->id)->update(['price' => 5.00]);
 
-        // 3. Mock Stripe session
+        // 3. Mock Razorpay Order API
         $capturedParams = null;
-        $mockSessions = \Mockery::mock();
-        $mockSessions->shouldReceive('create')
-            ->andReturnUsing(function ($params) use (&$capturedParams) {
-                $capturedParams = $params;
-                return (object) [
-                    'id' => 'cs_test_authoritative_123',
-                    'url' => 'https://checkout.stripe.com/pay/cs_test_authoritative_123',
-                ];
-            });
-        $mockStripe = \Mockery::mock(StripeClient::class);
-        $mockStripe->checkout = (object) ['sessions' => $mockSessions];
-        $this->app->instance(StripeClient::class, $mockStripe);
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => function ($request) use (&$capturedParams) {
+                $capturedParams = $request->data();
+                return Http::response([
+                    'id' => 'order_test_authoritative_123',
+                    'amount' => $capturedParams['amount'],
+                    'currency' => $capturedParams['currency'],
+                    'status' => 'created',
+                ], 200);
+            },
+        ]);
 
         // 4. Submit checkout
         $response = $this->post(route('checkout.process'), [
@@ -471,19 +471,19 @@ class DynamicJewelryPricingMatrixTest extends TestCase
             'state' => 'Maharashtra',
             'postal_code' => '400021',
             'country' => 'India',
-            'payment_method' => 'card',
+            'payment_method' => 'razorpay',
             'same_as_shipping' => '1',
         ]);
 
-        $response->assertRedirect('https://checkout.stripe.com/pay/cs_test_authoritative_123');
-
-        // 5. Verify security: Cart price was restored to authoritative 47105, NOT 5.00
-        $this->assertNotNull($capturedParams);
-        $this->assertEquals(4710500, $capturedParams['line_items'][0]['price_data']['unit_amount']);
-
-        // Verify order in database
         $order = Order::where('user_id', $user->id)->latest()->first();
         $this->assertNotNull($order);
+        $response->assertRedirect(route('checkout.pay', ['order' => $order->order_reference]));
+
+        // 5. Verify security: Razorpay order amount was authoritative 4710500 paise, NOT 500 paise
+        $this->assertNotNull($capturedParams);
+        $this->assertEquals(4710500, $capturedParams['amount']);
+
+        // Verify order in database
         $this->assertDatabaseHas('order_items', [
             'order_id' => $order->id,
             'product_id' => $product->id,
@@ -497,8 +497,9 @@ class DynamicJewelryPricingMatrixTest extends TestCase
         $this->actingAs($user);
 
         config([
-            'services.stripe.secret' => 'sk_test_mock_secret_key_12345',
-            'services.stripe.currency' => 'inr',
+            'services.razorpay.key' => 'rzp_test_mock_key_12345',
+            'services.razorpay.secret' => 'rzp_test_mock_secret_12345',
+            'services.razorpay.currency' => 'INR',
         ]);
 
         $product = Product::create([
@@ -529,23 +530,22 @@ class DynamicJewelryPricingMatrixTest extends TestCase
             'price' => 42000.00,
         ]);
 
-        // Mock Stripe
+        // Mock Razorpay Order API
         $capturedParams = null;
-        $mockSessions = \Mockery::mock();
-        $mockSessions->shouldReceive('create')
-            ->andReturnUsing(function ($params) use (&$capturedParams) {
-                $capturedParams = $params;
-                return (object) [
-                    'id' => 'cs_test_manual_123',
-                    'url' => 'https://checkout.stripe.com/pay/cs_test_manual_123',
-                ];
-            });
-        $mockStripe = \Mockery::mock(StripeClient::class);
-        $mockStripe->checkout = (object) ['sessions' => $mockSessions];
-        $this->app->instance(StripeClient::class, $mockStripe);
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => function ($request) use (&$capturedParams) {
+                $capturedParams = $request->data();
+                return Http::response([
+                    'id' => 'order_test_manual_123',
+                    'amount' => $capturedParams['amount'],
+                    'currency' => $capturedParams['currency'],
+                    'status' => 'created',
+                ], 200);
+            },
+        ]);
 
         // Submit checkout
-        $this->post(route('checkout.process'), [
+        $response = $this->post(route('checkout.process'), [
             'full_name' => 'Aarav Sharma',
             'email' => $user->email,
             'phone' => '+91 98201 45678',
@@ -554,11 +554,14 @@ class DynamicJewelryPricingMatrixTest extends TestCase
             'state' => 'Maharashtra',
             'postal_code' => '400021',
             'country' => 'India',
-            'payment_method' => 'card',
+            'payment_method' => 'razorpay',
             'same_as_shipping' => '1',
-        ])->assertRedirect('https://checkout.stripe.com/pay/cs_test_manual_123');
+        ]);
 
-        $this->assertEquals(4200000, $capturedParams['line_items'][0]['price_data']['unit_amount']);
+        $order = Order::where('user_id', $user->id)->latest()->first();
+        $response->assertRedirect(route('checkout.pay', ['order' => $order->order_reference]));
+
+        $this->assertEquals(4200000, $capturedParams['amount']);
     }
 
     public function test_dynamic_pricing_with_profit_margin_percentage(): void

@@ -1,5 +1,6 @@
-<x-app-layout title="Checkout — Solitaire Fine Jewels">
+<x-app-layout title="Checkout — Aelina Jewel">
     @push('head')
+    <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
     <style>
         body {
             background: oklch(98.5% .008 85) !important;
@@ -49,15 +50,12 @@
             billingPostalCode: '',
             billingCountry: 'India',
             
-            // Step 3: Payment Card Details (Independent of Recipient Full Name)
-            cardName: @js($initFullName),
-            cardNumber: '',
-            cardExpiry: '',
-            cardCvc: '',
-            paymentMethod: 'stripe',
+            // Step 3: Payment Method (Razorpay)
+            paymentMethod: 'razorpay',
 
             errors: {},
             isSubmitting: false,
+            gatewayError: null,
 
             selectSavedAddress(addr) {
                 this.selectedAddressId = addr.id;
@@ -141,6 +139,101 @@
                 }
             },
 
+            submitCheckout(event) {
+                if (this.isSubmitting) return;
+                this.isSubmitting = true;
+                this.gatewayError = null;
+
+                const form = event.target;
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                    },
+                    body: formData
+                })
+                .then(async (res) => {
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data || !data.success) {
+                        if (data && data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                            return;
+                        }
+                        if (data && data.errors) {
+                            const firstField = Object.values(data.errors)[0];
+                            throw new Error(Array.isArray(firstField) ? firstField[0] : 'Please verify your checkout details.');
+                        }
+                        throw new Error((data && data.message) ? data.message : 'Unable to initiate Razorpay payment.');
+                    }
+
+                    if (typeof window.Razorpay === 'undefined') {
+                        window.location.href = data.pay_url;
+                        return;
+                    }
+
+                    let verifying = false;
+                    const rzp = new window.Razorpay({
+                        key: data.key,
+                        amount: data.amount,
+                        currency: data.currency,
+                        name: data.name,
+                        description: data.description,
+                        order_id: data.order_id,
+                        prefill: data.prefill || {},
+                        notes: data.notes || {},
+                        theme: data.theme || { color: '#5a0506' },
+                        handler: (response) => {
+                            verifying = true;
+                            const verifyForm = document.createElement('form');
+                            verifyForm.method = 'POST';
+                            verifyForm.action = data.verify_url;
+
+                            const fields = {
+                                _token: document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '',
+                                order_reference: data.order_reference,
+                                razorpay_order_id: response.razorpay_order_id || data.order_id,
+                                razorpay_payment_id: response.razorpay_payment_id || '',
+                                razorpay_signature: response.razorpay_signature || ''
+                            };
+                            Object.entries(fields).forEach(([k, v]) => {
+                                const input = document.createElement('input');
+                                input.type = 'hidden';
+                                input.name = k;
+                                input.value = v;
+                                verifyForm.appendChild(input);
+                            });
+
+                            document.body.appendChild(verifyForm);
+                            verifyForm.submit();
+                        },
+                        modal: {
+                            ondismiss: () => {
+                                if (!verifying) {
+                                    this.isSubmitting = false;
+                                    this.gatewayError = 'Payment window was closed before completing payment. Your shopping bag is preserved so you can try again.';
+                                }
+                            }
+                        }
+                    });
+
+                    rzp.on('payment.failed', (resp) => {
+                        this.isSubmitting = false;
+                        this.gatewayError = resp?.error?.description || 'Payment failed or was declined. Please retry.';
+                    });
+
+                    rzp.open();
+                })
+                .catch((err) => {
+                    this.isSubmitting = false;
+                    this.gatewayError = err.message || 'Unable to connect to Razorpay. Please try again.';
+                });
+            },
+
             validateStep2() {
                 this.errors = {};
                 if (!this.address1 || !this.address1.trim()) {
@@ -201,7 +294,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('checkout.process') }}" @submit="if(isSubmitting) { $event.preventDefault(); return false; } isSubmitting = true;">
+        <form method="POST" action="{{ route('checkout.process') }}" @submit.prevent="submitCheckout($event)">
             @csrf
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start w-full">
@@ -510,7 +603,11 @@
                                 SECURE PAYMENT
                             </div>
 
-                            <input type="hidden" name="payment_method" value="stripe">
+                            <input type="hidden" name="payment_method" value="razorpay">
+
+                            <template x-if="gatewayError">
+                                <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium" x-text="gatewayError"></div>
+                            </template>
 
                             {{-- Payment Provider Trust Card --}}
                             <div class="p-5 sm:p-8 rounded-[1.75rem] sm:rounded-[2rem] bg-white border-2 border-[#1C1917] shadow-sm space-y-6 relative overflow-hidden">
@@ -518,10 +615,10 @@
                                     <div class="space-y-1">
                                         <div class="flex items-center space-x-2">
                                             <span class="w-2.5 h-2.5 rounded-full bg-[#22C55E]"></span>
-                                            <span class="font-semibold text-sm text-[#1C1917]">Secure Payment</span>
+                                            <span class="font-semibold text-sm text-[#1C1917]">Razorpay Secure Checkout</span>
                                         </div>
                                         <p class="text-xs text-[#78716C] font-light leading-relaxed">
-                                            Your payment is securely processed by our payment provider. Payments securely processed by Stripe.
+                                            Pay seamlessly via UPI, Credit &amp; Debit Cards, Netbanking, or Wallets. Payments securely processed by Razorpay.
                                         </p>
                                     </div>
                                     <div class="p-2.5 bg-[#F9F8F6] rounded-xl shrink-0 border border-[#E6E1D7]">
@@ -531,18 +628,18 @@
                                     </div>
                                 </div>
 
-                                {{-- Supported Payment Cards Grid --}}
+                                {{-- Supported Payment Methods Grid --}}
                                 <div class="pt-3 border-t border-[#F2EFE9] space-y-2">
-                                    <span class="text-[9.5px] uppercase tracking-wider font-semibold text-[#8E877D] block">Accepted Cards</span>
+                                    <span class="text-[9.5px] uppercase tracking-wider font-semibold text-[#8E877D] block">Accepted Methods</span>
                                     <div class="grid grid-cols-3 gap-2 text-center text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-[#57534E]">
                                         <div class="p-2.5 sm:p-3 bg-[#FAF8F5] rounded-xl border border-[#EBE6DD] flex items-center justify-center">
-                                            <span>VISA</span>
+                                            <span>UPI / QR</span>
                                         </div>
                                         <div class="p-2.5 sm:p-3 bg-[#FAF8F5] rounded-xl border border-[#EBE6DD] flex items-center justify-center">
-                                            <span>MASTERCARD</span>
+                                            <span>VISA / MC / RUPAY</span>
                                         </div>
                                         <div class="p-2.5 sm:p-3 bg-[#FAF8F5] rounded-xl border border-[#EBE6DD] flex items-center justify-center">
-                                            <span>AMERICAN EXPRESS</span>
+                                            <span>NETBANKING</span>
                                         </div>
                                     </div>
                                 </div>
@@ -553,7 +650,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                     </svg>
                                     <span>
-                                        You will be redirected to complete your payment securely. No card details are ever saved or stored on our servers.
+                                        256-bit SSL encrypted Razorpay Checkout will open to complete your payment safely. No card or UPI details are stored on our servers.
                                     </span>
                                 </div>
                             </div>
@@ -653,35 +750,7 @@
                                             </h4>
 
                                             {{-- Variant Badges: Tone, Purity, Size, Diamond Carat, Diamond Clarity --}}
-                                            @if($color || $purity || $size || $carat || $clarity)
-                                                <div class="flex items-center gap-1.5 flex-wrap pt-1">
-                                                    @if($color)
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FAF6F0] text-[#A87432] border border-[#EBE3D7]">
-                                                            {{ $color }}
-                                                        </span>
-                                                    @endif
-                                                    @if($purity)
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F0FDF4] text-[#16A34A] border border-[#DCFCE7]">
-                                                            {{ $purity }}
-                                                        </span>
-                                                    @endif
-                                                    @if($size)
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE]">
-                                                            {{ $size }}
-                                                        </span>
-                                                    @endif
-                                                    @if($carat)
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FAF6F0] text-[#78716C] border border-[#EBE3D7]">
-                                                            {{ $carat }}
-                                                        </span>
-                                                    @endif
-                                                    @if($clarity)
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE]">
-                                                            💎 {{ $clarity }}
-                                                        </span>
-                                                    @endif
-                                                </div>
-                                            @endif
+                                            <x-variant-badges :purity="$purity" :color="$color" :size="$size" :carat="$carat" :clarity="$clarity" />
 
                                             <div class="flex items-center gap-2 pt-0.5">
                                                 <span class="text-[11px] text-[#78716C]">&times; {{ $item->quantity }}</span>

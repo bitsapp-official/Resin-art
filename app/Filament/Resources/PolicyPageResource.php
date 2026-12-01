@@ -82,7 +82,7 @@ class PolicyPageResource extends Resource
                 ->schema([
                     Forms\Components\TextInput::make('meta_title')
                         ->label('Meta Title')
-                        ->placeholder('e.g. Shipping Policy — Solitaire Fine Jewels')
+                        ->placeholder('e.g. Shipping Policy — Aelina Jewel')
                         ->maxLength(70),
 
                     Forms\Components\Textarea::make('meta_description')

@@ -36,14 +36,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Stripe Payment Gateway
+    | Razorpay Payment Gateway
     |--------------------------------------------------------------------------
     */
-    'stripe' => [
-        'key'            => env('STRIPE_KEY'),
-        'secret'         => env('STRIPE_SECRET'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        'currency'       => 'inr', // Authoritative store base currency (ISO 4217). Hardcoded to INR to prevent financial mismatch exploits and satisfy RBI regulations.
+    'razorpay' => [
+        'key'            => env('RAZORPAY_KEY'),
+        'secret'         => env('RAZORPAY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+        'currency'       => env('RAZORPAY_CURRENCY', 'INR'),
+        'force_inr'      => filter_var(env('RAZORPAY_FORCE_INR', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*

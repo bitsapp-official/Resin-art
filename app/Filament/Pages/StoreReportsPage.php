@@ -381,7 +381,7 @@ class StoreReportsPage extends Page implements HasForms
         }
 
         $dateSuffix = $startDate->format('Ymd') . '_to_' . $endDate->format('Ymd');
-        $baseFilename = 'solitaire_fine_jewels_' . $reportType . '_' . $dateSuffix;
+        $baseFilename = 'aelina_jewel_' . $reportType . '_' . $dateSuffix;
 
         if ($exportFormat === 'xlsx') {
             $filename = $baseFilename . '.xlsx';

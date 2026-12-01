@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order Confirmation — Solitaire Fine Jewels</title>
+    <title>Order Confirmation — {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }}</title>
     <style>
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #FAF8F5; color: #1C1917; margin: 0; padding: 0; -webkit-text-size-adjust: none; }
         .container { max-width: 600px; margin: 30px auto; background-color: #FFFFFF; border: 1px solid #E5DFD3; border-radius: 16px; overflow: hidden; }
@@ -29,8 +29,8 @@
 <body id="body">
     <div class="container">
         <div class="header">
-            <h1 style="color: #FAF8F5 !important;">Solitaire Fine Jewels</h1>
-            <p style="color: #8E877D !important;">Certified Diamonds &middot; Fine Jewellery Atelier</p>
+            <h1 style="color: #FAF8F5 !important;">{{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }}</h1>
+            <p style="color: #8E877D !important;">Luxury That Lasts Forever &middot; Fine Jewellery Atelier</p>
         </div>
 
         <div class="content">
@@ -135,7 +135,7 @@
         </div>
 
         <div class="footer">
-            &copy; {{ date('Y') }} Solitaire Fine Jewels Atelier &middot; Atelier Plaza, Mumbai<br>
+            &copy; {{ date('Y') }} {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }} Atelier &middot; Luxury That Lasts Forever<br>
             All rights reserved. Certified diamonds and hallmarked gold jewellery.
         </div>
     </div>

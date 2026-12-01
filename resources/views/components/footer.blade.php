@@ -1,43 +1,17 @@
 <footer class="bg-[#12100E] text-[#F5F2EC] mt-20 pt-12 pb-10 font-sans border-t border-[#241F1A]">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 w-full min-w-0">
 
-        <!-- 5-Column Grid: Brand + 4 Link Columns Evenly Distributed -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-6 sm:gap-8 lg:gap-10 pb-12 border-b border-[#241F1A]">
+        <!-- 5-Column Grid: Slightly wider Brand Column + 4 Balanced Link Columns -->
+        <div class="grid grid-cols-2 md:grid-cols-[1.45fr_1fr_1fr_1fr_1fr] gap-6 sm:gap-8 lg:gap-10 pb-10 border-b border-[#241F1A]">
             
-            <!-- Col 1: Maison & Origin + Direct Contact -->
-            @php
-                $footerContact = \App\Models\ContactPageContent::getContent();
-            @endphp
-            <div class="col-span-2 md:col-span-1 space-y-3.5">
-                <a href="{{ route('home') }}" class="group inline-block">
-                    <span class="font-editorial text-2xl sm:text-3xl text-[#FDFBF7] font-normal tracking-tight block leading-none group-hover:text-[#DFD4C0] group-hover:translate-x-0.5 transition-all duration-200">
-                        {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') }}
-                    </span>
-                    <span class="font-sans text-[9.5px] uppercase tracking-[0.28em] font-semibold text-[#C7B69C] block mt-1.5">
-                        Certified Natural Diamonds
-                    </span>
+            <!-- Col 1: Brand Logo & Description -->
+            <div class="col-span-2 md:col-span-1 space-y-3">
+                <a href="{{ route('home') }}" class="group inline-block" aria-label="Aelina Jewel">
+                    <x-brand-logo variant="gold" width="185" height="100" class="w-44 sm:w-48 h-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                 </a>
-                <p class="text-[13px] text-[#B8B0A2] font-normal leading-relaxed">
+                <p class="text-[12.5px] text-[#B8B0A2] font-normal leading-relaxed max-w-[300px]">
                     {{ \App\Models\SiteSetting::get('footer_tagline', '100% certified natural diamonds, solitaire engagement rings, and BIS hallmarked fine gold jewellery crafted with timeless perfection.') }}
                 </p>
-
-                <div class="space-y-1.5 text-[13px] pt-1">
-                    <p>
-                        <a href="mailto:{{ $footerContact->studio_email }}" class="font-medium text-[#FDFBF7] hover:text-[#C7B69C] transition-colors block truncate">
-                            {{ $footerContact->studio_email }}
-                        </a>
-                    </p>
-                    <p>
-                        <a href="tel:{{ $footerContact->studio_phone }}" class="font-medium text-[#FDFBF7] hover:text-[#C7B69C] transition-colors block">
-                            {{ $footerContact->studio_phone }}
-                        </a>
-                    </p>
-                    @if(!empty($footerContact->studio_hours))
-                    <p class="text-[#9C9488] text-[12px] pt-1 leading-relaxed">
-                        {!! nl2br(e($footerContact->studio_hours)) !!}
-                    </p>
-                    @endif
-                </div>
             </div>
 
             <!-- Col 2: SHOP -->
@@ -93,7 +67,7 @@
             
             <!-- Left: Copyright -->
             <div class="text-[11.5px] text-[#9C9488] font-medium tracking-wider text-center sm:text-left">
-                {{ \App\Models\SiteSetting::get('footer_copyright_text', '© 2026 SOLITAIRE FINE JEWELS · ALL RIGHTS RESERVED') }}
+                {{ \App\Models\SiteSetting::get('footer_copyright_text', '© 2026 AELINA JEWEL · ALL RIGHTS RESERVED') }}
             </div>
 
             <!-- Right: E-Commerce Social Media Icons with Luxury Hover Effects -->

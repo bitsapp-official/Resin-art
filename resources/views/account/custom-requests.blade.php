@@ -169,7 +169,7 @@
 
                                 @php
                                     $whatsappNumber = config('atelier.whatsapp.number', '919876543210');
-                                    $msg = rawurlencode("Hello Solitaire Fine Jewels, I am inquiring regarding my custom request ({$req->public_reference}).");
+                                    $msg = rawurlencode("Hello Aelina Jewel, I am inquiring regarding my custom request ({$req->public_reference}).");
                                 @endphp
                                 <a href="https://wa.me/{{ $whatsappNumber }}?text={{ $msg }}" 
                                    target="_blank"

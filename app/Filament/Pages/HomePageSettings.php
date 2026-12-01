@@ -74,7 +74,7 @@ class HomePageSettings extends Page implements HasForms
         $this->form->fill([
             // Quote Banner
             'home_quote_text'       => SiteSetting::get('home_quote_text', 'A diamond does not merely capture light — it immortalises the moments that define your life.'),
-            'home_quote_author'     => SiteSetting::get('home_quote_author', 'Master Jeweller · Solitaire Atelier'),
+            'home_quote_author'     => SiteSetting::get('home_quote_author', 'Master Jeweller · Aelina Jewel Atelier'),
 
             // The Atelier / Story Section
             'home_story_image'      => SiteSetting::get('home_story_image', 'images/hero/jewellery_necklace_banner.jpg'),
@@ -125,7 +125,7 @@ class HomePageSettings extends Page implements HasForms
                         TextInput::make('home_quote_author')
                             ->label('Quote Author / Attribution')
                             ->required()
-                            ->placeholder('e.g. Master Jeweller · Solitaire Atelier'),
+                            ->placeholder('e.g. Master Jeweller · Aelina Jewel Atelier'),
                     ])->collapsible(),
 
                 // ── SECTION 2: THE HOUSE / ATELIER STORY ──

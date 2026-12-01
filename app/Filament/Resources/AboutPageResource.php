@@ -249,7 +249,7 @@ class AboutPageResource extends Resource
 
                                         Forms\Components\TextInput::make('seo_title')
                                             ->label('SEO Meta Title')
-                                            ->placeholder('About Us — Solitaire Fine Jewels Atelier'),
+                                            ->placeholder('About Us — Aelina Jewel Atelier'),
 
                                         Forms\Components\Textarea::make('seo_description')
                                             ->label('SEO Meta Description')

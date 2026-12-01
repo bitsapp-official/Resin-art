@@ -20,15 +20,10 @@
         <header class="max-w-[1400px] mx-auto glass-nav rounded-full px-5 sm:px-6 lg:px-8 py-2.5 sm:py-3 border border-[#EBE6DD]/80 shadow-sm backdrop-blur-md">
             <div class="flex items-center justify-between">
 
-                <!-- LEFT: Brand Logo Area (S Script + SOLITAIRE FINE JEWELS) -->
+                <!-- LEFT: Full Official Brand Logo (Aelina Jewel - Inline SVG for 0ms No-Blink Reload) -->
                 <div class="flex items-center">
-                    <a href="{{ route('home') }}" class="group flex items-center space-x-2 sm:space-x-2.5">
-                        <span class="font-editorial italic text-2xl font-light text-[oklch(18%_0.012_50)] group-hover:opacity-75 transition-opacity leading-none">
-                            {{ substr(\App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels'), 0, 1) }}
-                        </span>
-                        <span class="font-sans text-[10.5px] sm:text-[11px] tracking-[0.25em] font-medium uppercase text-[oklch(18%_0.012_50)] group-hover:opacity-75 transition-opacity">
-                            {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') }}
-                        </span>
+                    <a href="{{ route('home') }}" class="group flex items-center" aria-label="Aelina Jewel">
+                        <x-brand-logo class="h-10 sm:h-11 w-auto group-hover:opacity-80 transition-opacity shrink-0" />
                     </a>
                 </div>
 
@@ -368,7 +363,7 @@
                 </div>
 
                 <p class="text-[8px] uppercase tracking-[0.25em] text-[#8E877D] text-center font-light">
-                    {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') }} · 100% Certified Natural Diamonds
+                    {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }} · Luxury That Lasts Forever
                 </p>
             </div>
 

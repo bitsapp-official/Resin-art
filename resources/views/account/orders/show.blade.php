@@ -60,17 +60,17 @@
                                     <span class="text-[#78716C]">Refund Amount</span>
                                     <span class="font-bold text-[#1C1917]">{{ $orderSymbol }} {{ number_format($refund?->amount ?? $order->grand_total, $decimals) }}</span>
                                 </div>
-                                @if($refund?->stripe_refund_id)
+                                @if($refund?->gateway_refund_id)
                                     <div class="p-2.5 bg-white/70 border border-[#E6E1D7] rounded-xl text-[11px] text-[#57534E] flex flex-wrap items-center gap-2">
-                                        <span class="text-[#8E877D] font-medium uppercase tracking-wider text-[9.5px]">Stripe Refund Ref:</span>
-                                        <code class="font-mono text-xs font-semibold text-[#1C1917] tracking-wider select-all">{{ $refund->stripe_refund_id }}</code>
+                                        <span class="text-[#8E877D] font-medium uppercase tracking-wider text-[9.5px]">Razorpay Refund Ref:</span>
+                                        <code class="font-mono text-xs font-semibold text-[#1C1917] tracking-wider select-all">{{ $refund->gateway_refund_id }}</code>
                                     </div>
                                 @endif
                                 <p class="text-[11.5px] text-[#78716C] font-light leading-relaxed pt-1">
                                     @if($refund?->status === 'COMPLETED')
-                                        Refund has been successfully credited via Stripe back to your original payment method.
+                                        Refund has been successfully credited via Razorpay back to your original payment method.
                                     @elseif($refund?->status === 'APPROVED')
-                                        Approved by Atelier Admin. Online payout transfer via Stripe is queued/in progress.
+                                        Approved by Atelier Admin. Online payout transfer via Razorpay is queued/in progress.
                                     @elseif($refund?->status === 'REJECTED')
                                         Refund request was reviewed and rejected. Please contact atelier support for assistance.
                                     @else
@@ -330,40 +330,7 @@
                                                 {{ $item->product_name }} &times; {{ $item->quantity }}
                                             @endif
                                         </h4>
-                                        @if($color || $purity || $size || $carat || $clarity || $diamondColor)
-                                            <div class="flex items-center gap-1.5 flex-wrap pt-1">
-                                                @if($purity)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F0FDF4] text-[#16A34A] border border-[#DCFCE7]">
-                                                        {{ $purity }}
-                                                    </span>
-                                                @endif
-                                                @if($color)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FAF6F0] text-[#A87432] border border-[#EBE3D7]">
-                                                        {{ $color }}
-                                                    </span>
-                                                @endif
-                                                @if($size)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE]">
-                                                        Size {{ $size }}
-                                                    </span>
-                                                @endif
-                                                @if($carat)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FAF6F0] text-[#78716C] border border-[#EBE3D7]">
-                                                        {{ str_ends_with(strtolower($carat), 'ct') ? $carat : $carat . ' ct' }}
-                                                    </span>
-                                                @endif
-                                                @if($clarity)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EFE8DC] text-[#7A6038] border border-[#D5C2A5]">
-                                                        💎 {{ $clarity }}
-                                                    </span>
-                                                @endif
-                                                @if($diamondColor)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FAF6F0] text-[#78716C] border border-[#EBE3D7]">
-                                                        {{ $diamondColor }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        @endif
+                                        <x-variant-badges :purity="$purity" :color="$color" :size="$size" :carat="$carat" :clarity="$clarity" :diamondColor="$diamondColor" />
                                         <span class="text-[10px] font-mono text-[#8E877D] block pt-0.5">
                                             {{ $item->sku ?? ('MR-TBL-' . str_pad($item->id, 3, '0', STR_PAD_LEFT)) }}
                                         </span>
@@ -512,7 +479,7 @@
 
         </div>
 
-        {{-- Cancel Confirmation Modal (Solitaire Fine Jewels Palette) --}}
+        {{-- Cancel Confirmation Modal (Aelina Jewel Palette) --}}
         <template x-teleport="body">
             <div x-show="cancelModal" 
                  x-cloak 

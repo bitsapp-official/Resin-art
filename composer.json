@@ -15,8 +15,7 @@
         "barryvdh/laravel-dompdf": "^2.2",
         "filament/filament": "^3.2",
         "laravel/framework": "^11.0|^12.0",
-        "laravel/tinker": "^2.9",
-        "stripe/stripe-php": "^21.3"
+        "laravel/tinker": "^2.9"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

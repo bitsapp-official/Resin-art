@@ -5,16 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? (\App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') . ' — Certified Natural Diamonds & Fine Gold Jewellery') }}</title>
+    <title>{{ $title ?? (\App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') . ' — Luxury That Lasts Forever') }}</title>
     <meta name="description" content="{{ \App\Models\SiteSetting::get('footer_tagline', '100% certified natural diamonds, solitaire engagement rings, and BIS hallmarked fine gold jewellery.') }}">
     <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/aelinajewel-monogram.svg') }}">
 
     <!-- Open Graph SEO Metadata -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $title ?? (\App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') . ' — Certified Natural Diamonds & Fine Gold Jewellery') }}">
+    <meta property="og:title" content="{{ $title ?? (\App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') . ' — Luxury That Lasts Forever') }}">
     <meta property="og:description" content="{{ \App\Models\SiteSetting::get('footer_tagline', '100% certified natural diamonds, solitaire engagement rings, and BIS hallmarked fine gold jewellery.') }}">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:site_name" content="{{ \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels') }}">
+    <meta property="og:site_name" content="{{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }}">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -389,7 +390,7 @@
     @php
         $floatingWaPhone = preg_replace('/[^0-9]/', '', \App\Models\SiteSetting::get('contact_whatsapp') ?: \App\Models\SiteSetting::get('contact_phone', '919876543210'));
         if (!$floatingWaPhone) $floatingWaPhone = '919876543210';
-        $brandTitle = \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels');
+        $brandTitle = \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel');
     @endphp
     <a href="https://wa.me/{{ $floatingWaPhone }}?text={{ urlencode('Hello, I would like to inquire about fine jewellery at ' . $brandTitle . '.') }}"
        target="_blank"

@@ -11,7 +11,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\BullionPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Stripe\StripeClient;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class VariableOrderCreationAndSecurityTest extends TestCase
@@ -33,8 +33,9 @@ class VariableOrderCreationAndSecurityTest extends TestCase
         SiteSetting::set('invoice_show_tax', '0'); // Taxes already included in jewellery pricing
 
         config([
-            'services.stripe.secret'   => 'sk_test_mock_secret_key_12345',
-            'services.stripe.currency' => 'inr',
+            'services.razorpay.key'      => 'rzp_test_mock_key_12345',
+            'services.razorpay.secret'   => 'rzp_test_mock_secret_12345',
+            'services.razorpay.currency' => 'INR',
         ]);
 
         $this->user = User::factory()->create([
@@ -88,21 +89,20 @@ class VariableOrderCreationAndSecurityTest extends TestCase
         ]);
     }
 
-    private function mockStripe(?array &$capturedParams = null): void
+    private function mockRazorpay(?array &$capturedParams = null): void
     {
-        $mockSessions = \Mockery::mock();
-        $mockSessions->shouldReceive('create')
-            ->andReturnUsing(function ($params) use (&$capturedParams) {
-                $capturedParams = $params;
-                return (object) [
-                    'id'  => 'cs_test_var_order_999',
-                    'url' => 'https://checkout.stripe.com/pay/cs_test_var_order_999',
-                ];
-            });
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => function ($request) use (&$capturedParams) {
+                $capturedParams = $request->data();
 
-        $mockStripe = \Mockery::mock(StripeClient::class);
-        $mockStripe->checkout = (object) ['sessions' => $mockSessions];
-        $this->app->instance(StripeClient::class, $mockStripe);
+                return Http::response([
+                    'id'       => 'order_test_var_999',
+                    'amount'   => $capturedParams['amount'],
+                    'currency' => $capturedParams['currency'],
+                    'status'   => 'created',
+                ], 200);
+            },
+        ]);
     }
 
     /** @test */
@@ -129,9 +129,9 @@ class VariableOrderCreationAndSecurityTest extends TestCase
         $this->assertEquals('18KT Gold', $cartItem->options['gold_purity']);
         $this->assertEquals('Rose Gold', $cartItem->options['metal_color']);
 
-        // 2. Process checkout with authoritative payment gateway
-        $capturedStripeParams = null;
-        $this->mockStripe($capturedStripeParams);
+        // 2. Process checkout with authoritative Razorpay gateway
+        $capturedRazorpayParams = null;
+        $this->mockRazorpay($capturedRazorpayParams);
 
         $checkoutResponse = $this->post(route('checkout.process'), [
             'full_name'        => 'Devavrat Singhania',
@@ -142,14 +142,13 @@ class VariableOrderCreationAndSecurityTest extends TestCase
             'state'            => 'Maharashtra',
             'postal_code'      => '400026',
             'country'          => 'India',
-            'payment_method'   => 'card',
+            'payment_method'   => 'razorpay',
             'same_as_shipping' => '1',
         ]);
 
-        $checkoutResponse->assertRedirect('https://checkout.stripe.com/pay/cs_test_var_order_999');
-
         // 3. Verify Order & OrderItem in Database
         $order = Order::where('user_id', $this->user->id)->latest()->firstOrFail();
+        $checkoutResponse->assertRedirect(route('checkout.pay', ['order' => $order->order_reference]));
         $this->assertEquals(54317.00, (float) $order->subtotal);
         $this->assertEquals('PENDING_PAYMENT', $order->status);
 
@@ -160,9 +159,9 @@ class VariableOrderCreationAndSecurityTest extends TestCase
         $this->assertEquals('18KT Gold', $orderItem->options['gold_purity']);
         $this->assertEquals('Rose Gold', $orderItem->options['metal_color']);
 
-        // 4. Verify Stripe was called with exact paise
-        $this->assertNotNull($capturedStripeParams);
-        $this->assertEquals(5431700, $capturedStripeParams['line_items'][0]['price_data']['unit_amount']);
+        // 4. Verify Razorpay was called with exact paise
+        $this->assertNotNull($capturedRazorpayParams);
+        $this->assertEquals(5431700, $capturedRazorpayParams['amount']);
     }
 
     /** @test */
@@ -176,7 +175,7 @@ class VariableOrderCreationAndSecurityTest extends TestCase
             'email'                     => $this->user->email,
             'status'                    => 'CONFIRMED',
             'payment_status'            => 'paid',
-            'payment_method'            => 'stripe',
+            'payment_method'            => 'razorpay',
             'subtotal'                  => 54317.00,
             'grand_total'               => 54317.00,
             'shipping_address_snapshot' => ['city' => 'Mumbai'],
@@ -247,10 +246,10 @@ class VariableOrderCreationAndSecurityTest extends TestCase
         $this->assertEquals(47105 + 54317, (int) round($cart->total));
 
         // Checkout
-        $capturedStripeParams = null;
-        $this->mockStripe($capturedStripeParams);
+        $capturedRazorpayParams = null;
+        $this->mockRazorpay($capturedRazorpayParams);
 
-        $this->post(route('checkout.process'), [
+        $resp = $this->post(route('checkout.process'), [
             'full_name'        => 'Devavrat Singhania',
             'email'            => $this->user->email,
             'phone'            => '+91 98201 11223',
@@ -259,13 +258,15 @@ class VariableOrderCreationAndSecurityTest extends TestCase
             'state'            => 'Maharashtra',
             'postal_code'      => '400026',
             'country'          => 'India',
-            'payment_method'   => 'card',
+            'payment_method'   => 'razorpay',
             'same_as_shipping' => '1',
-        ])->assertRedirect('https://checkout.stripe.com/pay/cs_test_var_order_999');
+        ]);
 
         $order = Order::where('user_id', $this->user->id)->latest()->firstOrFail();
+        $resp->assertRedirect(route('checkout.pay', ['order' => $order->order_reference]));
         $this->assertEquals(101422.00, (float) $order->subtotal);
         $this->assertEquals(2, $order->items()->count());
+        $this->assertEquals(10142200, $capturedRazorpayParams['amount']);
     }
 
     /** @test */
@@ -279,7 +280,7 @@ class VariableOrderCreationAndSecurityTest extends TestCase
             'email'                     => $this->user->email,
             'status'                    => 'CONFIRMED',
             'payment_status'            => 'paid',
-            'payment_method'            => 'stripe',
+            'payment_method'            => 'razorpay',
             'subtotal'                  => 159212.00,
             'grand_total'               => 159212.00,
             'currency'                  => 'INR',
@@ -386,7 +387,7 @@ class VariableOrderCreationAndSecurityTest extends TestCase
             'email'            => $this->user->email,
             'status'           => Order::STATUS_CONFIRMED,
             'payment_status'   => 'paid',
-            'payment_method'   => 'stripe',
+            'payment_method'   => 'razorpay',
             'subtotal'         => 285000.00,
             'tax_amount'       => 0.00,
             'shipping_amount'  => 0.00,

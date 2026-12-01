@@ -24,7 +24,7 @@ class ProcessSeeder extends Seeder
                 'cta_button_text' => 'BEGIN YOUR INQUIRY',
                 'cta_url' => '/custom',
                 'status' => ProcessPageStatus::PUBLISHED,
-                'seo_title' => 'Our Jewellery Crafting Process — Solitaire Fine Jewels',
+                'seo_title' => 'Our Jewellery Crafting Process — Aelina Jewel',
                 'seo_description' => 'Discover our step-by-step master jewellery process: diamond selection, 3D CAD modeling, BIS hallmarked gold casting, precision stone setting, and certification.',
             ]
         );

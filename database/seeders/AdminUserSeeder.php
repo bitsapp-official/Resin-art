@@ -13,7 +13,7 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
-        $adminEmail = config('atelier.admin_email', 'admin@maisonresine.com');
+        $adminEmail = config('atelier.admin_email', 'admin@aelinajewel.com');
 
         User::updateOrCreate(
             ['email' => $adminEmail],

@@ -50,17 +50,17 @@ class InvoiceGstSettings extends Page implements HasForms
     public function mount(): void
     {
         $this->form->fill([
-            'invoice_brand_name'        => SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels'),
-            'invoice_brand_tagline'     => SiteSetting::get('invoice_brand_tagline', 'Certified Natural Solitaires & Fine Gold Jewellery'),
+            'invoice_brand_name'        => SiteSetting::get('invoice_brand_name', 'Aelina Jewel'),
+            'invoice_brand_tagline'     => SiteSetting::get('invoice_brand_tagline', 'Luxury That Lasts Forever · Certified Fine Jewellery'),
             'invoice_address'           => SiteSetting::get('invoice_address', 'Flagship Showroom, Delhi, India'),
-            'invoice_email'             => SiteSetting::get('invoice_email', 'care@solitairefinejewels.com'),
+            'invoice_email'             => SiteSetting::get('invoice_email', 'care@aelinajewel.com'),
             'invoice_phone'             => SiteSetting::get('invoice_phone', '+91 98201 45678'),
-            'invoice_website'           => SiteSetting::get('invoice_website', 'www.solitairefinejewels.com'),
+            'invoice_website'           => SiteSetting::get('invoice_website', 'www.aelinajewel.com'),
             'invoice_gstin'             => SiteSetting::get('invoice_gstin', ''),
             'invoice_tax_rate'          => SiteSetting::get('invoice_tax_rate', '3'),
             'invoice_tax_label'         => SiteSetting::get('invoice_tax_label', 'GST (3% Jewellery)'),
             'invoice_show_tax'          => (bool) SiteSetting::get('invoice_show_tax', '1'),
-            'invoice_footer_note'       => SiteSetting::get('invoice_footer_note', 'Thank you for choosing Solitaire Fine Jewels. Every diamond is certified and BIS hallmarked.'),
+            'invoice_footer_note'       => SiteSetting::get('invoice_footer_note', 'Thank you for choosing Aelina Jewel. Every diamond is certified and BIS hallmarked.'),
             'invoice_authenticity_note' => SiteSetting::get('invoice_authenticity_note', 'Accompanied by an official laboratory diamond certification & BIS Hallmarking guarantee.'),
         ]);
     }
@@ -77,17 +77,17 @@ class InvoiceGstSettings extends Page implements HasForms
                                 TextInput::make('invoice_brand_name')
                                     ->label('Brand / Company Name')
                                     ->required()
-                                    ->placeholder('e.g. Solitaire Fine Jewels'),
+                                    ->placeholder('e.g. Aelina Jewel'),
 
                                 TextInput::make('invoice_brand_tagline')
                                     ->label('Brand Subtitle / Tagline')
-                                    ->placeholder('e.g. Certified Natural Solitaires & Fine Gold Jewellery'),
+                                    ->placeholder('e.g. Luxury That Lasts Forever · Certified Fine Jewellery'),
 
                                 TextInput::make('invoice_email')
                                     ->label('Official Billing Email')
                                     ->email()
                                     ->required()
-                                    ->placeholder('e.g. care@solitairefinejewels.com'),
+                                    ->placeholder('e.g. care@aelinajewel.com'),
 
                                 TextInput::make('invoice_phone')
                                     ->label('Official Contact / Support Phone')
@@ -95,7 +95,7 @@ class InvoiceGstSettings extends Page implements HasForms
 
                                 TextInput::make('invoice_website')
                                     ->label('Website URL')
-                                    ->placeholder('e.g. www.solitairefinejewels.com')
+                                    ->placeholder('e.g. www.aelinajewel.com')
                                     ->columnSpan(2),
 
                                 Textarea::make('invoice_address')
@@ -149,7 +149,7 @@ class InvoiceGstSettings extends Page implements HasForms
                         Textarea::make('invoice_footer_note')
                             ->label('Footer Disclaimer Note')
                             ->rows(2)
-                            ->default('Thank you for choosing Solitaire Fine Jewels. Every diamond is certified and BIS hallmarked.'),
+                            ->default('Thank you for choosing Aelina Jewel. Every diamond is certified and BIS hallmarked.'),
                     ]),
             ]);
     }

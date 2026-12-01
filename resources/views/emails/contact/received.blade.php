@@ -15,7 +15,7 @@
 </head>
 <body>
     <div class="container">
-        <div class="brand">Solitaire Fine Jewels</div>
+        <div class="brand">{{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }}</div>
         <p>Dear {{ $inquiry->name }},</p>
         <p>Thank you for writing to our atelier. We have received your correspondence regarding <strong>{{ $inquiry->subject }}</strong>.</p>
         
@@ -29,7 +29,7 @@
         <p style="font-style: italic; color: #57534e;">"Master handcrafted fine jewellery and certified diamonds, crafted with timeless precision."</p>
         
         <div class="footer">
-            &copy; {{ date('Y') }} Solitaire Fine Jewels Atelier. Atelier Plaza, Mumbai, India.<br>
+            &copy; {{ date('Y') }} {{ \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel') }} Atelier &middot; Luxury That Lasts Forever.<br>
             This is an automated acknowledgment.
         </div>
     </div>

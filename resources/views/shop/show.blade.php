@@ -1,4 +1,4 @@
-<x-app-layout :title="$product->name . ' — Solitaire Fine Jewels'">
+<x-app-layout :title="$product->name . ' — Aelina Jewel'">
 <div class="min-h-screen bg-transparent w-full min-w-0">
     @php
         $mediaList = [];
@@ -989,11 +989,11 @@
             <span class="text-[#1C1917] font-semibold truncate max-w-[180px] sm:max-w-none">{{ $product->name }}</span>
         </nav>
 
-        {{-- ── MAIN PRODUCT LAYOUT ─────────────────────────────── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 xl:gap-20 mb-16 sm:mb-20">
+        {{-- ── MAIN PRODUCT LAYOUT (Amazon-style Sticky Gallery + Scrollable Details) ── --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-8 sm:gap-12 lg:gap-16 xl:gap-20 mb-16 sm:mb-20">
 
-            {{-- LEFT: Product Gallery (Images & Video Showcase) --}}
-            <div class="space-y-3.5 sm:space-y-4">
+            {{-- LEFT: Product Gallery (Sticky on Desktop so zero empty gap while scrolling options) --}}
+            <div class="w-full lg:sticky lg:top-24 lg:self-start lg:max-w-[min(100%,calc(100vh-13.5rem))] lg:mx-auto space-y-3.5 sm:space-y-4">
                 {{-- Main Gallery Stage --}}
                 <div class="relative overflow-hidden aspect-square rounded-[1.75rem] sm:rounded-[2rem] bg-[#F5F2EB] border border-[#DFD9CE]/60 shadow-2xs select-none group">
 

@@ -22,10 +22,10 @@
                             </div>
                         </div>
 
-                        @if($ref->stripe_refund_id)
+                        @if($ref->gateway_refund_id)
                             <div class="p-2.5 bg-white/70 border border-[#E6E1D7] rounded-xl text-[11px] text-[#57534E] flex flex-wrap items-center gap-2">
-                                <span class="text-[#8E877D] font-medium uppercase tracking-wider text-[9.5px]">Stripe Refund Ref:</span>
-                                <code class="font-mono text-xs font-semibold text-[#1C1917] tracking-wider select-all">{{ $ref->stripe_refund_id }}</code>
+                                <span class="text-[#8E877D] font-medium uppercase tracking-wider text-[9.5px]">Razorpay Refund Ref:</span>
+                                <code class="font-mono text-xs font-semibold text-[#1C1917] tracking-wider select-all">{{ $ref->gateway_refund_id }}</code>
                             </div>
                         @endif
 

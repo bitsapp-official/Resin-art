@@ -25,9 +25,9 @@ class EditAboutPage extends EditRecord
         return AboutPage::firstOrCreate(
             ['id' => 1],
             [
-                'eyebrow' => 'THE HOUSE · EST. 2013',
-                'hero_title' => 'A quiet atelier.',
-                'hero_description' => 'Maison Résine story intro text.',
+                'eyebrow' => 'AELINA JEWEL · LUXURY THAT LASTS FOREVER',
+                'hero_title' => 'A bespoke fine jewellery atelier.',
+                'hero_description' => 'Aelina Jewel fine jewellery craftsmanship & heritage.',
                 'is_published' => true,
             ]
         );

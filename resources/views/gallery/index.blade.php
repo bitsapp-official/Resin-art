@@ -1,4 +1,4 @@
-<x-app-layout title="Gallery — Solitaire Fine Jewels Atelier">
+<x-app-layout title="Gallery — Aelina Jewel Atelier">
 
     <div class="pt-2 sm:pt-4 pb-12 sm:pb-16 lg:pb-20" 
          x-data="galleryLightbox({
@@ -89,7 +89,7 @@
                 <!-- Empty State -->
                 <div class="max-w-2xl mx-auto bg-[oklch(98.5%_0.008_85)] border border-[#E5DFD3] rounded-[1.5rem] sm:rounded-[2.5rem] p-6 sm:p-12 lg:p-16 text-center space-y-5 sm:space-y-6 my-10 sm:my-16 shadow-sm">
                     <span class="text-[10px] uppercase tracking-[0.3em] font-bold text-[#8E877D]">
-                        SOLITAIRE FINE JEWELS GALLERY
+                        AELINA JEWEL GALLERY
                     </span>
                     <h2 class="font-editorial text-2xl sm:text-3xl lg:text-4xl text-[#1C1917] font-light">
                         No pieces in this category yet.

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\User;
@@ -106,13 +107,29 @@ class CheckoutTest extends TestCase
         $this->actingAs($this->user);
         $this->setupCart();
 
+        config([
+            'services.razorpay.key' => 'rzp_test_mock_key_12345',
+            'services.razorpay.secret' => 'rzp_test_mock_secret_12345',
+            'services.razorpay.currency' => 'INR',
+        ]);
+
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => Http::response([
+                'id' => 'order_test_checkout_001',
+                'amount' => (int) round($this->product->price * 100),
+                'currency' => 'INR',
+                'status' => 'created',
+            ], 200),
+        ]);
+
         $response = $this->post(route('checkout.process'), $this->validData());
         $response->assertRedirect();
-        
+
         $this->assertDatabaseHas('orders', [
             'user_id' => $this->user->id,
             'email' => $this->user->email,
-            'payment_method' => 'stripe',
+            'payment_method' => 'razorpay',
+            'payment_reference' => 'order_test_checkout_001',
         ]);
     }
 

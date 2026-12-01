@@ -106,6 +106,21 @@ class EcommerceFlowTest extends TestCase
         ]);
         $cart->recalculateTotal();
 
+        config([
+            'services.razorpay.key'      => 'rzp_test_flow_key',
+            'services.razorpay.secret'   => 'rzp_test_flow_secret',
+            'services.razorpay.currency' => 'INR',
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://api.razorpay.com/v1/orders' => \Illuminate\Support\Facades\Http::response([
+                'id'       => 'order_test_flow_complete',
+                'amount'   => (int) round($product->effective_price * 2 * 100),
+                'currency' => 'INR',
+                'status'   => 'created',
+            ], 200),
+        ]);
+
         $checkoutData = [
             'email' => $user->email,
             'full_name' => $user->name,
@@ -115,18 +130,17 @@ class EcommerceFlowTest extends TestCase
             'state' => 'Maharashtra',
             'postal_code' => '400053',
             'country' => 'India',
-            'payment_method' => 'card',
+            'payment_method' => 'razorpay',
         ];
 
         $response = $this->actingAs($user)->post(route('checkout.process'), $checkoutData);
 
         $order = Order::where('user_id', $user->id)->latest('id')->first();
         $this->assertNotNull($order);
-        $response->assertRedirect();
-        $this->assertStringContainsString('checkout.stripe.com', (string) $response->headers->get('Location'));
+        $response->assertRedirect(route('checkout.pay', ['order' => $order->order_reference]));
 
-        // Fulfill order upon confirmed Stripe payment
-        \App\Services\OrderFulfillmentService::fulfill($order, 'pi_test_flow_complete');
+        // Fulfill order upon confirmed Razorpay payment
+        \App\Services\OrderFulfillmentService::fulfill($order, 'pay_test_flow_complete');
 
         // Stock deduction check
         $this->assertEquals($initialStock - 2, $product->fresh()->stock);

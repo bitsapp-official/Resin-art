@@ -34,7 +34,10 @@ class AdminPanelProvider extends PanelProvider
                 'purple' => Color::Purple,
                 'sky' => Color::Sky,
             ])
-            ->brandName('Solitaire Fine Jewels Admin')
+            ->brandName('Aelina Jewel Admin')
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('2.75rem')
+            ->favicon(asset('images/aelinajewel-monogram.svg'))
             ->navigationGroups([
                 'Orders & Sales',
                 'Shop & Catalog',

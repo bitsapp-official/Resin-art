@@ -1,4 +1,4 @@
-<x-app-layout title="Shop Fine Jewellery & Diamond Rings — Solitaire Fine Jewels">
+<x-app-layout title="Shop Fine Jewellery & Diamond Rings — Aelina Jewel">
 <div class="min-h-screen bg-transparent w-full min-w-0">
     <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 pt-2 sm:pt-4 pb-16 sm:pb-24 w-full min-w-0">
 

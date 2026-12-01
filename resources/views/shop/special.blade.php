@@ -1,4 +1,4 @@
-<x-app-layout :title="$title . ' — Solitaire Fine Jewels'">
+<x-app-layout :title="$title . ' — Aelina Jewel'">
 <div class="min-h-screen bg-transparent">
     <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 pt-2 sm:pt-4 pb-20">
 

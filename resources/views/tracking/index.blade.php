@@ -1,4 +1,4 @@
-<x-app-layout title="Order Tracking — Solitaire Fine Jewels">
+<x-app-layout title="Order Tracking — Aelina Jewel">
     <div class="min-h-[70vh] pt-2 sm:pt-4 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 max-w-[1060px] mx-auto w-full min-w-0 space-y-6 sm:space-y-8">
 
         {{-- Header --}}
@@ -295,23 +295,7 @@
                                                         {{ $item->product_name }}
                                                     @endif
                                                 </h4>
-                                                <div class="flex items-center gap-1.5 flex-wrap pt-0.5 pb-0.5">
-                                                    @if($purity)
-                                                        <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-1.5 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $purity }}</span>
-                                                    @endif
-                                                    @if($color)
-                                                        <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-1.5 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $color }}</span>
-                                                    @endif
-                                                    @if($size)
-                                                        <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-1.5 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $size }}</span>
-                                                    @endif
-                                                    @if($carat)
-                                                        <span class="text-[9px] uppercase tracking-wider bg-[#F5F2EB] text-[#1C1917] px-1.5 py-0.5 rounded border border-[#E6E1D7] font-medium">{{ $carat }}</span>
-                                                    @endif
-                                                    @if($clarity)
-                                                        <span class="text-[9px] uppercase tracking-wider bg-[#EFE8DC] text-[#7A6038] px-1.5 py-0.5 rounded border border-[#D5C2A5] font-semibold">💎 {{ $clarity }}</span>
-                                                    @endif
-                                                </div>
+                                                <x-variant-badges :purity="$purity" :color="$color" :size="$size" :carat="$carat" :clarity="$clarity" />
                                                 <span class="text-[10px] font-mono text-[#8E877D] block pt-0.5">
                                                     QTY {{ $item->quantity }}
                                                 </span>

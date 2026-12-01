@@ -323,15 +323,15 @@
 <div class="page-container">
 
     @php
-        $brandName    = \App\Models\SiteSetting::get('invoice_brand_name', 'Solitaire Fine Jewels');
-        $brandTagline = \App\Models\SiteSetting::get('invoice_brand_tagline', 'Certified Diamonds & Bespoke Fine Jewellery Atelier');
+        $brandName    = \App\Models\SiteSetting::get('invoice_brand_name', 'Aelina Jewel');
+        $brandTagline = \App\Models\SiteSetting::get('invoice_brand_tagline', 'Luxury That Lasts Forever · Certified Fine Jewellery');
         $address      = \App\Models\SiteSetting::get('invoice_address', 'Atelier Plaza, Fine Arts Quarter, Mumbai, India');
-        $email        = \App\Models\SiteSetting::get('invoice_email', 'concierge@solitairefinejewels.com');
+        $email        = \App\Models\SiteSetting::get('invoice_email', 'concierge@aelinajewel.com');
         $phone        = \App\Models\SiteSetting::get('invoice_phone', '+91 98201 45678');
-        $website      = \App\Models\SiteSetting::get('invoice_website', 'www.solitairefinejewels.com');
+        $website      = \App\Models\SiteSetting::get('invoice_website', 'www.aelinajewel.com');
         $gstin        = trim(\App\Models\SiteSetting::get('invoice_gstin', ''));
         $authNote     = \App\Models\SiteSetting::get('invoice_authenticity_note', 'Every fine jewellery creation is accompanied by an official Certificate of Authenticity (IGI / GIA / BIS Hallmarked).');
-        $footerNote   = \App\Models\SiteSetting::get('invoice_footer_note', 'Thank you for choosing Solitaire Fine Jewels. This is an official verified payment receipt & tax invoice.');
+        $footerNote   = \App\Models\SiteSetting::get('invoice_footer_note', 'Thank you for choosing Aelina Jewel. This is an official verified payment receipt & tax invoice.');
         
         $balanceDue   = max(0, (float)$invoice->total_amount - (float)$invoice->paid_amount);
         $statusLabel  = match(strtolower($invoice->payment_status)) {
@@ -347,6 +347,8 @@
         $gstTax     = round(($grandTotal * 3) / 103, 2);
         $subtotal   = $grandTotal - $gstTax;
         $currSymbol = $invoice->currency_symbol ?: '₹';
+        $logoFile     = public_path('images/aelinajewel-logo.svg');
+        $logoDataUri  = file_exists($logoFile) ? 'data:image/svg+xml;base64,' . base64_encode(file_get_contents($logoFile)) : null;
     @endphp
 
     {{-- Top Decorative Gold Band --}}
@@ -357,8 +359,14 @@
         <tr>
             {{-- Brand Identity Left --}}
             <td style="width: 55%;">
-                <div class="brand-title">{{ $brandName }}</div>
-                <div class="brand-tagline">{{ $brandTagline }}</div>
+                @if($logoDataUri)
+                    <div style="margin-bottom: 6px;">
+                        <img src="{{ $logoDataUri }}" alt="{{ $brandName }}" style="height: 54px; width: auto;">
+                    </div>
+                @else
+                    <div class="brand-title">{{ $brandName }}</div>
+                    <div class="brand-tagline">{{ $brandTagline }}</div>
+                @endif
                 <div class="brand-meta">
                     {!! nl2br(e($address)) !!}<br>
                     @if(!empty($gstin))

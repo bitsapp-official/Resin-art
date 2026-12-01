@@ -1,4 +1,4 @@
-<x-app-layout title="Contact & Inquiries — Solitaire Fine Jewels">
+<x-app-layout title="Contact & Inquiries — Aelina Jewel">
 
     @php
         $contactContent = \App\Models\ContactPageContent::getContent();

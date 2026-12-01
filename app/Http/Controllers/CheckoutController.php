@@ -9,13 +9,15 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Rules\IndianPhoneNumber;
+use App\Services\BullionPricingService;
+use App\Services\CurrencyService;
 use App\Services\OrderFulfillmentService;
+use App\Services\RazorpayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Stripe\StripeClient;
 
 class CheckoutController extends Controller
 {
@@ -57,15 +59,19 @@ class CheckoutController extends Controller
         return view('checkout.index', compact('cart', 'cartItems', 'subtotal', 'savedAddresses', 'defaultAddress'));
     }
 
-    public function process(Request $request)
+    public function process(Request $request, RazorpayService $razorpay)
     {
         $cart = $this->getCart();
 
         if (!$cart || $cart->items->count() === 0) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Your shopping bag is empty.', 'redirect_url' => route('cart.index')], 422);
+            }
+
             return redirect()->route('cart.index');
         }
 
-        // Validate Checkout Fields (Strictly online payment via Stripe)
+        // Validate Checkout Fields (Strictly online payment via Razorpay)
         $rules = [
             'email'            => ['required', 'email'],
             'full_name'        => ['required', 'string', 'max:255'],
@@ -76,7 +82,7 @@ class CheckoutController extends Controller
             'state'            => ['required', 'string', 'max:100'],
             'postal_code'      => ['required', 'string', 'max:20'],
             'country'          => ['required', 'string', 'max:100'],
-            'payment_method'   => ['required', 'string', 'in:stripe,card,online'],
+            'payment_method'   => ['required', 'string', 'in:razorpay,card,online,upi,netbanking'],
             'same_as_shipping' => ['nullable'],
         ];
 
@@ -100,7 +106,10 @@ class CheckoutController extends Controller
         foreach ($cart->items as $item) {
             $product = Product::published()->find($item->product_id);
             if (!$product || !$product->is_available) {
-                return back()->with('error', "The piece '{$item->product_name}' is no longer available.");
+                $msg = "The piece '{$item->product_name}' is no longer available.";
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : back()->with('error', $msg);
             }
 
             // Auto-convert READY_TO_SHIP to MADE_TO_ORDER when stock is 0 or if requested quantity exceeds ready stock
@@ -111,7 +120,6 @@ class CheckoutController extends Controller
                         'stock'          => 0,
                     ]);
                 } elseif ($item->quantity > $product->stock) {
-                    // When order quantity exceeds ready stock, seamlessly convert to MADE_TO_ORDER
                     $product->update([
                         'inventory_type' => 'MADE_TO_ORDER',
                     ]);
@@ -120,10 +128,10 @@ class CheckoutController extends Controller
 
             // Determine authoritative price strictly server-side from database
             $options = is_array($item->options) ? $item->options : (json_decode($item->options, true) ?: []);
-            $unitPrice = \App\Services\BullionPricingService::resolveItemPrice($product, $options);
+            $unitPrice = BullionPricingService::resolveItemPrice($product, $options);
 
             // Sync item price if mismatched (prevents client tampering)
-            if (abs((float)$item->price - $unitPrice) > 0.001) {
+            if (abs((float) $item->price - $unitPrice) > 0.001) {
                 $item->price = $unitPrice;
                 $item->save();
             }
@@ -132,12 +140,12 @@ class CheckoutController extends Controller
             $calculatedSubtotal += $lineSubtotal;
 
             $authoritativeItems[] = [
-                'item'         => $item,
-                'product'      => $product,
-                'unit_price'   => $unitPrice,
-                'quantity'     => $item->quantity,
-                'line_total'   => $lineSubtotal,
-                'options'      => $options,
+                'item'       => $item,
+                'product'    => $product,
+                'unit_price' => $unitPrice,
+                'quantity'   => $item->quantity,
+                'line_total' => $lineSubtotal,
+                'options'    => $options,
             ];
         }
 
@@ -145,26 +153,25 @@ class CheckoutController extends Controller
         $cart->save();
 
         // 2. Authoritative Tax & Grand Total Computation (Inclusive of 3% Indian GST)
-        // Product prices are displayed as "Inclusive of all taxes" across the store.
-        // Therefore, grand total matches the displayed price without double-charging GST.
-        $shippingFee = 0.00; // Complimentary atelier crated shipping
-        $taxRate = floatval(SiteSetting::get('invoice_tax_rate', '3')); // Default 3% fine jewellery GST
-        // Extract embedded GST: Tax = Total - (Total / (1 + Rate/100))
+        $shippingFee = 0.00;
+        $taxRate = floatval(SiteSetting::get('invoice_tax_rate', '3'));
         $tax = round($calculatedSubtotal - ($calculatedSubtotal / (1 + ($taxRate / 100))), 2);
         $grandTotal = round($calculatedSubtotal + $shippingFee, 2);
 
-        // 3. Determine Currency and Safe Conversion Rate
-        // If customer is shopping in USD/AED/EUR/GBP, use safe hedged rate so client receives 100% INR in bank
-        $activeCurrency = \App\Services\CurrencyService::getUserCurrency();
-        $currencyInfo = \App\Services\CurrencyService::getCurrencyInfo($activeCurrency);
-        $exchangeRate = \App\Services\CurrencyService::getEffectiveRate($activeCurrency);
-        $currency = strtolower($activeCurrency);
-        $convertedGrandTotal = \App\Services\CurrencyService::convert($grandTotal, $activeCurrency);
-        $convertedSubtotal = \App\Services\CurrencyService::convert($calculatedSubtotal, $activeCurrency);
-        $convertedShippingFee = \App\Services\CurrencyService::convert($shippingFee, $activeCurrency);
+        // 3. Determine Currency & Authoritative Gateway Charge
+        $activeCurrency = CurrencyService::getUserCurrency();
+        $currencyInfo = CurrencyService::getCurrencyInfo($activeCurrency);
+        $exchangeRate = CurrencyService::getEffectiveRate($activeCurrency);
+        $convertedGrandTotal = CurrencyService::convert($grandTotal, $activeCurrency);
+        $convertedSubtotal = CurrencyService::convert($calculatedSubtotal, $activeCurrency);
+        $convertedShippingFee = CurrencyService::convert($shippingFee, $activeCurrency);
         $convertedTax = round($convertedSubtotal - ($convertedSubtotal / (1 + ($taxRate / 100))), 2);
 
-        // Prepare shipping address snapshot (Physical Parcel Delivery)
+        $forceInr = (bool) config('services.razorpay.force_inr', false);
+        $chargeCurrency = $forceInr ? 'INR' : strtoupper($activeCurrency ?: 'INR');
+        $chargeAmount = $forceInr ? $grandTotal : $convertedGrandTotal;
+
+        // Prepare shipping address snapshot
         $shippingSnapshot = [
             'full_name'      => $request->full_name,
             'phone'          => $request->phone,
@@ -176,11 +183,10 @@ class CheckoutController extends Controller
             'country'        => $request->country,
         ];
 
-        // Prepare billing address snapshot (Tax Invoice & Bank Record)
-        if ($request->boolean('same_as_shipping', true)) {
-            $billingSnapshot = $shippingSnapshot;
-        } else {
-            $billingSnapshot = [
+        // Prepare billing address snapshot
+        $billingSnapshot = $request->boolean('same_as_shipping', true)
+            ? $shippingSnapshot
+            : [
                 'full_name'      => $request->billing_full_name,
                 'phone'          => $request->phone,
                 'address_line_1' => $request->billing_address_line_1,
@@ -190,7 +196,6 @@ class CheckoutController extends Controller
                 'postal_code'    => $request->billing_postal_code,
                 'country'        => $request->billing_country,
             ];
-        }
 
         // Persist/Update address in user's address book if requested
         if (Auth::check()) {
@@ -220,12 +225,9 @@ class CheckoutController extends Controller
             }
         }
 
-        // 4. Create Order and Line Items in Atomic Transaction (Status: PENDING_PAYMENT)
+        // 4. Create Order & OrderItems in Atomic Transaction (Status: PENDING_PAYMENT)
         $order = DB::transaction(function () use (
             $request,
-            $calculatedSubtotal,
-            $shippingFee,
-            $tax,
             $grandTotal,
             $shippingSnapshot,
             $billingSnapshot,
@@ -238,7 +240,6 @@ class CheckoutController extends Controller
             $convertedTax,
             $convertedShippingFee
         ) {
-            // Cancel previous abandoned PENDING_PAYMENT orders for this user to prevent clutter
             if (Auth::check()) {
                 Order::where('user_id', Auth::id())
                     ->where('status', 'PENDING_PAYMENT')
@@ -258,7 +259,7 @@ class CheckoutController extends Controller
                 'email'                     => Auth::check() ? Auth::user()->email : $request->email,
                 'status'                    => 'PENDING_PAYMENT',
                 'payment_status'            => 'unpaid',
-                'payment_method'            => 'stripe',
+                'payment_method'            => 'razorpay',
                 'payment_reference'         => null,
                 'currency'                  => $activeCurrency,
                 'currency_symbol'           => $currencyInfo['symbol'],
@@ -278,7 +279,7 @@ class CheckoutController extends Controller
                 $prod = $authItem['product'];
                 $itemPrice = $activeCurrency === 'INR'
                     ? $authItem['unit_price']
-                    : \App\Services\CurrencyService::convert($authItem['unit_price'], $activeCurrency);
+                    : CurrencyService::convert($authItem['unit_price'], $activeCurrency);
                 $itemLineTotal = round($itemPrice * $authItem['quantity'], 2);
 
                 $selectedCarat = $authItem['options']['diamond_carat'] ?? ($authItem['options']['carat'] ?? (!empty($prod->diamond_carat_options) ? $prod->diamond_carat_options[0] : ($prod->diamond_carat_weight > 0 ? $prod->diamond_carat_weight . ' ct' : $prod->diamond_carat)));
@@ -324,130 +325,215 @@ class CheckoutController extends Controller
         // Store reference in session for IDOR verification
         session(['checkout_order_ref' => $order->order_reference]);
 
-        // 5. Create Stripe Checkout Session
-        $stripeSecret = config('services.stripe.secret');
-        if (empty($stripeSecret) || str_starts_with($stripeSecret, 'sk_test_your_secret')) {
-            Log::error("Stripe payment error: Stripe secret key is not properly configured in environment.");
-            return back()->with('error', 'Payment gateway is temporarily unavailable. Please contact atelier concierge.');
+        // 5. Create Razorpay Order via Razorpay API
+        if (!$razorpay->isConfigured()) {
+            Log::error('Razorpay payment error: RAZORPAY_KEY or RAZORPAY_SECRET is not properly configured in environment.');
+            $msg = 'Payment gateway is temporarily unavailable. Please contact atelier concierge.';
+
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 503)
+                : back()->with('error', $msg);
         }
 
         try {
-            $stripe = app()->bound(StripeClient::class)
-                ? app(StripeClient::class)
-                : new StripeClient($stripeSecret);
-
-            // Build Stripe Line Items in active currency (subunits e.g. cents/paise)
-            $lineItems = [];
-            foreach ($authoritativeItems as $authItem) {
-                $unitPriceConverted = $activeCurrency === 'INR'
-                    ? $authItem['unit_price']
-                    : \App\Services\CurrencyService::convert($authItem['unit_price'], $activeCurrency);
-                $unitAmountSubunits = intval(round($unitPriceConverted * 100));
-
-                $lineItems[] = [
-                    'price_data' => [
-                        'currency'     => $currency,
-                        'product_data' => [
-                            'name'        => $authItem['product']->name,
-                            'description' => "Solitaire Fine Jewels Creation (SKU: " . ($authItem['product']->sku ?? 'JEWEL') . ")",
-                        ],
-                        'unit_amount'  => $unitAmountSubunits,
-                    ],
-                    'quantity'   => $authItem['quantity'],
-                ];
-            }
-
-            // Note: Since all products are "Inclusive of all taxes" (GST 3% embedded),
-            // we do NOT add an additional tax line item to Stripe session,
-            // ensuring the total charged matches exact product price without extra markup.
-
-            $session = $stripe->checkout->sessions->create([
-                'payment_method_types' => ['card'],
-                'customer_email'       => $order->email,
-                'client_reference_id'  => $order->order_reference,
-                'metadata'             => [
+            $rzpOrder = $razorpay->createOrder(
+                $chargeAmount,
+                $chargeCurrency,
+                $order->order_reference,
+                [
                     'order_reference' => $order->order_reference,
                     'order_id'        => (string) $order->id,
-                ],
-                'line_items'           => $lineItems,
-                'mode'                 => 'payment',
-                'success_url'          => route('checkout.confirmation', ['order' => $order->order_reference]) . '?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url'           => route('checkout.cancel', ['order' => $order->order_reference]),
-            ], [
-                'idempotency_key' => 'checkout_sess_' . $order->order_reference,
-            ]);
+                    'customer_email'  => $order->email,
+                ]
+            );
 
-            // Save Stripe Session ID on order
-            $order->update(['payment_reference' => $session->id]);
+            $rzpOrderId = $rzpOrder['id'] ?? null;
+            if (empty($rzpOrderId)) {
+                throw new \RuntimeException('Razorpay did not return an order ID.');
+            }
 
-            // Redirect customer to Stripe hosted checkout page
-            // Cart remains preserved in DB/session until payment confirmation!
-            return redirect()->away($session->url);
+            $order->update(['payment_reference' => $rzpOrderId]);
 
-        } catch (\Exception $e) {
-            Log::error("Stripe Session Creation Failed for Order {$order->order_reference}: " . $e->getMessage());
-            return back()->with('error', 'Unable to initiate secure payment. Please verify your connection or try again: ' . $e->getMessage());
+            $payload = $this->buildRazorpayCheckoutPayload($order, $razorpay, $rzpOrder);
+
+            if ($request->expectsJson()) {
+                return response()->json($payload);
+            }
+
+            return redirect()->route('checkout.pay', ['order' => $order->order_reference]);
+        } catch (\Throwable $e) {
+            Log::error("Razorpay Order Creation Failed for Order {$order->order_reference}: " . $e->getMessage());
+            $msg = 'Unable to initiate secure payment. Please verify your connection or try again: ' . $e->getMessage();
+
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 502)
+                : back()->with('error', $msg);
         }
     }
 
-    public function confirmation(string $orderReference, Request $request)
+    /**
+     * Render Razorpay Payment Modal Page for an unpaid pending order.
+     */
+    public function pay(string $orderReference, RazorpayService $razorpay)
     {
         $order = Order::where('order_reference', $orderReference)->with('items.product')->firstOrFail();
+        $this->authorizeOrderAccess($order);
 
-        // IDOR Protection: verify access
-        if (Auth::check()) {
-            if ($order->user_id && $order->user_id !== Auth::id()) {
-                abort(403, 'Unauthorized access to order.');
-            }
-        } else {
-            $sessionOrderRef = session('checkout_order_ref');
-            if ($sessionOrderRef !== $orderReference) {
-                abort(403, 'Unauthorized access to order.');
-            }
+        if ($order->payment_status === 'paid') {
+            return redirect()->route('checkout.confirmation', ['order' => $order->order_reference]);
         }
 
-        // If returned from Stripe with session_id, verify payment with Stripe API
-        $sessionId = $request->query('session_id');
-        $stripeSecret = config('services.stripe.secret');
-
-        if ($sessionId && !empty($stripeSecret) && !str_starts_with($stripeSecret, 'sk_test_your_secret')) {
-            try {
-                $stripe = app()->bound(StripeClient::class)
-                    ? app(StripeClient::class)
-                    : new StripeClient($stripeSecret);
-                $session = $stripe->checkout->sessions->retrieve($sessionId);
-
-                if ($session && $session->payment_status === 'paid') {
-                    $paymentRef = $session->payment_intent ?? $session->id;
-                    OrderFulfillmentService::fulfill($order, $paymentRef, (array) $session);
-                }
-            } catch (\Exception $e) {
-                Log::warning("Stripe Session Confirmation Check Warning for {$orderReference}: " . $e->getMessage());
-            }
+        if ($order->status === Order::STATUS_CANCELLED || empty($order->payment_reference)) {
+            return redirect()->route('checkout.index')->with('error', 'This payment session expired. Your bag has been preserved so you can retry safely.');
         }
 
-        // Empty current user/guest cart once confirmed
+        if (!$razorpay->isConfigured()) {
+            return redirect()->route('checkout.index')->with('error', 'Payment gateway is temporarily unavailable. Please contact atelier concierge.');
+        }
+
+        $forceInr = (bool) config('services.razorpay.force_inr', false);
+        $chargeCurrency = $forceInr ? 'INR' : strtoupper($order->currency ?: 'INR');
+        $chargeAmount = $forceInr ? (float) ($order->inr_grand_total ?: $order->grand_total) : (float) $order->grand_total;
+
+        $razorpayPayload = $this->buildRazorpayCheckoutPayload($order, $razorpay, [
+            'id'       => $order->payment_reference,
+            'amount'   => (int) round($chargeAmount * 100),
+            'currency' => $chargeCurrency,
+        ]);
+
+        return view('checkout.pay', compact('order', 'razorpayPayload'));
+    }
+
+    /**
+     * Verify Razorpay Checkout callback signature & payment status, then fulfill idempotently.
+     */
+    public function verifyRazorpay(Request $request, RazorpayService $razorpay)
+    {
+        $validated = $request->validate([
+            'order_reference'     => ['required', 'string'],
+            'razorpay_order_id'   => ['required', 'string'],
+            'razorpay_payment_id' => ['required', 'string'],
+            'razorpay_signature'  => ['required', 'string'],
+        ]);
+
+        $order = Order::where('order_reference', $validated['order_reference'])->with('items')->firstOrFail();
+        $this->authorizeOrderAccess($order);
+
+        // Idempotent shortcut if webhook already fulfilled this order
+        if ($order->payment_status === 'paid' && $order->status === Order::STATUS_CONFIRMED) {
+            return $this->redirectOrJson($request, route('checkout.confirmation', ['order' => $order->order_reference]));
+        }
+
+        if (!$razorpay->isConfigured()) {
+            $msg = 'Payment gateway credentials are missing.';
+            return $this->failVerification($request, $order, $msg);
+        }
+
+        // Prevent order-swap exploit: submitted razorpay_order_id must match what our server created
+        if (!empty($order->payment_reference) && str_starts_with($order->payment_reference, 'order_') && $order->payment_reference !== $validated['razorpay_order_id']) {
+            Log::warning('Razorpay order mismatch detected during payment verification.', [
+                'expected' => $order->payment_reference,
+                'received' => $validated['razorpay_order_id'],
+                'order'    => $order->order_reference,
+            ]);
+
+            return $this->failVerification($request, $order, 'Payment verification mismatch. Please try again.');
+        }
+
+        // Verify cryptographic HMAC-SHA256 signature
+        if (!$razorpay->verifyPaymentSignature(
+            $validated['razorpay_order_id'],
+            $validated['razorpay_payment_id'],
+            $validated['razorpay_signature']
+        )) {
+            Log::warning("Razorpay signature verification failed for order {$order->order_reference}.");
+
+            return $this->failVerification($request, $order, 'Payment signature could not be verified. If amount was debited, it will be verified automatically via webhook.');
+        }
+
+        // Authoritative gateway verification via Razorpay Payments API
+        $paymentPayload = [];
+        try {
+            $paymentPayload = $razorpay->fetchPayment($validated['razorpay_payment_id']);
+
+            if (!empty($paymentPayload['order_id']) && $paymentPayload['order_id'] !== $validated['razorpay_order_id']) {
+                return $this->failVerification($request, $order, 'Payment order reference mismatch.');
+            }
+
+            $status = $paymentPayload['status'] ?? null;
+            if ($status === 'authorized') {
+                $forceInr = (bool) config('services.razorpay.force_inr', false);
+                $expectedCurrency = $forceInr ? 'INR' : strtoupper($order->currency ?: 'INR');
+                $expectedSubunits = (int) round(($forceInr ? ($order->inr_grand_total ?: $order->grand_total) : $order->grand_total) * 100);
+                $paymentPayload = $razorpay->capturePayment($validated['razorpay_payment_id'], $expectedSubunits, $expectedCurrency);
+                $status = $paymentPayload['status'] ?? 'captured';
+            }
+
+            if ($status !== 'captured') {
+                return $this->failVerification($request, $order, 'Payment has not been captured yet (status: ' . ($status ?? 'unknown') . ').');
+            }
+        } catch (\Throwable $e) {
+            Log::error("Razorpay payment fetch/capture verification error for {$order->order_reference}: " . $e->getMessage());
+
+            return $this->failVerification($request, $order, 'Could not verify payment with Razorpay: ' . $e->getMessage());
+        }
+
+        OrderFulfillmentService::fulfill($order, $validated['razorpay_payment_id'], $paymentPayload);
+
         $cart = $this->getCart();
         if ($cart) {
             $cart->items()->delete();
             $cart->update(['total' => 0]);
         }
 
-        // Clear session reference
+        session()->forget('checkout_order_ref');
+
+        return $this->redirectOrJson($request, route('checkout.confirmation', ['order' => $order->order_reference]));
+    }
+
+    public function confirmation(string $orderReference, RazorpayService $razorpay)
+    {
+        $order = Order::where('order_reference', $orderReference)->with('items.product')->firstOrFail();
+        $this->authorizeOrderAccess($order);
+
+        // Fallback check on Razorpay API if webhook hasn't arrived yet and customer landed here
+        if ($order->payment_status !== 'paid' && !empty($order->payment_reference) && str_starts_with($order->payment_reference, 'order_') && $razorpay->isConfigured()) {
+            try {
+                $payments = $razorpay->fetchOrderPayments($order->payment_reference);
+                foreach ($payments['items'] ?? [] as $item) {
+                    if (($item['status'] ?? null) === 'captured' && !empty($item['id'])) {
+                        OrderFulfillmentService::fulfill($order, $item['id'], $item);
+                        $order->refresh();
+                        break;
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Razorpay confirmation fallback check warning for {$orderReference}: " . $e->getMessage());
+            }
+        }
+
+        if ($order->payment_status !== 'paid') {
+            return redirect()->route('checkout.pay', ['order' => $order->order_reference])
+                ->with('error', 'Please complete your Razorpay payment to confirm your order.');
+        }
+
+        $cart = $this->getCart();
+        if ($cart) {
+            $cart->items()->delete();
+            $cart->update(['total' => 0]);
+        }
+
         session()->forget('checkout_order_ref');
 
         return view('checkout.confirmation', compact('order'));
     }
 
-    public function cancel(string $orderReference, Request $request)
+    public function cancel(string $orderReference)
     {
         $order = Order::where('order_reference', $orderReference)->first();
 
         if ($order) {
-            // IDOR Protection
-            if (Auth::check() && $order->user_id && $order->user_id !== Auth::id()) {
-                abort(403, 'Unauthorized access.');
-            }
+            $this->authorizeOrderAccess($order);
 
             if ($order->payment_status === 'unpaid') {
                 $order->update([
@@ -460,5 +546,59 @@ class CheckoutController extends Controller
 
         // Cart is intentionally preserved so user doesn't lose their selected pieces!
         return redirect()->route('checkout.index')->with('error', 'Payment was not completed. Your shopping bag has been safely preserved.');
+    }
+
+    private function authorizeOrderAccess(Order $order): void
+    {
+        if (Auth::check()) {
+            if ($order->user_id && $order->user_id !== Auth::id()) {
+                abort(403, 'Unauthorized access to order.');
+            }
+        } elseif (session('checkout_order_ref') !== $order->order_reference) {
+            abort(403, 'Unauthorized access to order.');
+        }
+    }
+
+    private function buildRazorpayCheckoutPayload(Order $order, RazorpayService $razorpay, array $rzpOrder): array
+    {
+        $shipping = is_array($order->shipping_address_snapshot) ? $order->shipping_address_snapshot : [];
+        $phone = preg_replace('/[^0-9+]/', '', (string) ($shipping['phone'] ?? ''));
+
+        return [
+            'success'         => true,
+            'key'             => $razorpay->getKeyId(),
+            'amount'          => (int) ($rzpOrder['amount'] ?? round($order->grand_total * 100)),
+            'currency'        => strtoupper((string) ($rzpOrder['currency'] ?? $order->currency ?? 'INR')),
+            'name'            => SiteSetting::get('invoice_brand_name', 'Aelina Jewel'),
+            'description'     => 'Fine Jewellery Order ' . $order->order_reference,
+            'order_id'        => (string) ($rzpOrder['id'] ?? $order->payment_reference),
+            'order_reference' => $order->order_reference,
+            'prefill'         => [
+                'name'    => (string) ($shipping['full_name'] ?? ''),
+                'email'   => (string) $order->email,
+                'contact' => $phone,
+            ],
+            'notes'           => [
+                'order_reference' => $order->order_reference,
+            ],
+            'theme'           => ['color' => '#5a0506'],
+            'verify_url'      => route('checkout.razorpay.verify'),
+            'cancel_url'      => route('checkout.cancel', ['order' => $order->order_reference]),
+            'pay_url'         => route('checkout.pay', ['order' => $order->order_reference]),
+        ];
+    }
+
+    private function redirectOrJson(Request $request, string $url)
+    {
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'redirect_url' => $url])
+            : redirect()->to($url);
+    }
+
+    private function failVerification(Request $request, Order $order, string $message)
+    {
+        return $request->expectsJson()
+            ? response()->json(['success' => false, 'message' => $message], 422)
+            : redirect()->route('checkout.pay', ['order' => $order->order_reference])->with('error', $message);
     }
 }

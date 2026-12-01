@@ -26,7 +26,7 @@ class ContactPageContent extends Model
             'workshop_label' => 'Atelier Showroom',
             'studio_address' => "Atelier Plaza, Fine Arts Quarter\nMumbai, India",
             'studio_hours' => "Monday – Saturday: 11:00 AM – 8:00 PM\nSunday: By appointment",
-            'studio_email' => 'concierge@solitairefinejewels.com',
+            'studio_email' => 'concierge@aelinajewel.com',
             'studio_phone' => '+91 98201 45678',
         ]);
     }

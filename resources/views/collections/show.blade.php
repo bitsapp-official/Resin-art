@@ -1,7 +1,7 @@
-<x-app-layout :title="$collection->meta_title ?? ($collection->name . ' Collection — Solitaire Fine Jewels')">
+<x-app-layout :title="$collection->meta_title ?? ($collection->name . ' Collection — Aelina Jewel')">
     @push('head')
         <meta name="description" content="{{ $collection->meta_description ?? ($collection->short_description ?? Str::limit(strip_tags($collection->description), 160)) }}">
-        <meta property="og:title" content="{{ $collection->meta_title ?? ($collection->name . ' Collection — Solitaire Fine Jewels') }}">
+        <meta property="og:title" content="{{ $collection->meta_title ?? ($collection->name . ' Collection — Aelina Jewel') }}">
         <meta property="og:description" content="{{ $collection->meta_description ?? ($collection->short_description ?? Str::limit(strip_tags($collection->description), 160)) }}">
         <meta property="og:type" content="website">
         <meta property="og:url" content="{{ route('collections.show', $collection->slug) }}">

@@ -1,4 +1,4 @@
-<x-app-layout title="Journal — Solitaire Fine Jewels Atelier">
+<x-app-layout title="Journal — Aelina Jewel Atelier">
 
     <div class="pt-2 sm:pt-4 pb-12 sm:pb-16 lg:pb-20">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 space-y-6 sm:space-y-8 lg:space-y-10 w-full min-w-0">
@@ -56,7 +56,7 @@
                 <!-- Elegant Empty State -->
                 <div class="max-w-2xl mx-auto bg-[oklch(98.5%_0.008_85)] border border-[#E5DFD3] rounded-[2rem] p-12 lg:p-16 text-center space-y-5 my-12 shadow-sm animate-fade-in">
                     <span class="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8E877D]">
-                        Solitaire Fine Jewels Journal
+                        Aelina Jewel Journal
                     </span>
                     <h2 class="font-editorial text-3xl lg:text-4xl text-[#1C1917] font-light">
                         No pieces in this journal category yet.

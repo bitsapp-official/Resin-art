@@ -1,4 +1,4 @@
-<x-app-layout title="Shop Fine Jewellery & Diamond Rings — Solitaire Fine Jewels">
+<x-app-layout title="Aelina Jewel — Luxury That Lasts Forever">
 
     <div class="min-h-screen bg-transparent space-y-24 md:space-y-36 pb-24 overflow-x-clip">
 
@@ -392,7 +392,7 @@
                         CURATED HIGH JEWELLERY
                     </span>
                     <h2 class="font-editorial text-2xl sm:text-4xl lg:text-5xl text-[#1C1917] font-light">
-                        The Solitaire & <em class="italic text-[#846B49]">Signature Suites.</em>
+                        The Aelina & <em class="italic text-[#846B49]">Signature Suites.</em>
                     </h2>
                 </div>
                 <a href="{{ route('collections.index') }}" class="inline-flex items-center space-x-2 text-[10.5px] uppercase tracking-[0.22em] font-semibold text-[#1C1917] hover:text-[#AD9575] transition-colors group">

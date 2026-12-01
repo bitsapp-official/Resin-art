@@ -1,4 +1,4 @@
-<x-app-layout title="Our Jewellery Crafting Process — Solitaire Fine Jewels">
+<x-app-layout title="Our Jewellery Crafting Process — Aelina Jewel">
 
     <div class="pt-2 sm:pt-4 pb-12 sm:pb-16 lg:pb-20 w-full min-w-0">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 space-y-6 sm:space-y-8 lg:space-y-10 w-full min-w-0">

@@ -16,6 +16,8 @@ class RefundRequest extends Model
         'amount',
         'reason',
         'status',
+        'razorpay_refund_id',
+        'razorpay_refund_status',
         'stripe_refund_id',
         'stripe_refund_status',
         'refunded_at',
@@ -26,6 +28,16 @@ class RefundRequest extends Model
         'amount'      => 'decimal:2',
         'refunded_at' => 'datetime',
     ];
+
+    public function getGatewayRefundIdAttribute(): ?string
+    {
+        return $this->razorpay_refund_id ?: $this->stripe_refund_id;
+    }
+
+    public function getGatewayRefundStatusAttribute(): ?string
+    {
+        return $this->razorpay_refund_status ?: $this->stripe_refund_status;
+    }
 
     public function user(): BelongsTo
     {

@@ -22,7 +22,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CurrencyController;
-use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\CustomRequestController;
@@ -72,14 +72,16 @@ Route::post('/wishlist/move-to-cart', [WishlistController::class, 'moveToCart'])
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:10,1')->name('checkout.process');
+    Route::get('/checkout/pay/{order}', [CheckoutController::class, 'pay'])->name('checkout.pay');
+    Route::post('/checkout/razorpay/verify', [CheckoutController::class, 'verifyRazorpay'])->middleware('throttle:20,1')->name('checkout.razorpay.verify');
     Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
     Route::get('/checkout/cancel/{order}', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
 });
 
-// Stripe Webhook Route (CSRF exempt for asynchronous Stripe server notifications)
-Route::post('/webhook/stripe', [StripeWebhookController::class, 'handle'])
+// Razorpay Webhook Route (CSRF exempt for asynchronous Razorpay server notifications)
+Route::post('/webhook/razorpay', [RazorpayWebhookController::class, 'handle'])
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
-    ->name('webhook.stripe');
+    ->name('webhook.razorpay');
 
 // Order Tracking Route (GET = show form, POST = search securely without email in URL)
 Route::get('/track-order', [OrderTrackingController::class, 'index'])->name('tracking.index');

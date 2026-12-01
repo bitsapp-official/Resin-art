@@ -32,7 +32,7 @@
 
                     @php
                         $whatsappNum = preg_replace('/[^0-9]/', '', \App\Models\SiteSetting::get('contact_whatsapp') ?: \App\Models\SiteSetting::get('contact_phone', config('atelier.studio.whatsapp', '919876543210')));
-                        $studioEmail = \App\Models\SiteSetting::get('contact_email', config('atelier.studio.email', 'concierge@solitairefinejewels.com'));
+                        $studioEmail = \App\Models\SiteSetting::get('contact_email', config('atelier.studio.email', 'concierge@aelinajewel.com'));
                     @endphp
 
                     {{-- Direct Contact Box --}}

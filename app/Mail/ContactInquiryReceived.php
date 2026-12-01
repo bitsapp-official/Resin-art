@@ -27,7 +27,7 @@ class ContactInquiryReceived extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Inquiry Received — [{$this->inquiry->public_reference}] Solitaire Fine Jewels",
+            subject: "Inquiry Received — [{$this->inquiry->public_reference}] Aelina Jewel",
         );
     }
 

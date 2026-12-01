@@ -20,7 +20,7 @@ class AboutPageSeeder extends Seeder
             [
                 'eyebrow' => 'THE MAISON · OVER TWO DECADES OF ATELIER MASTERY',
                 'hero_title' => 'Twenty years shaping the brilliance of certified solitaires.',
-                'hero_description' => 'For over two decades, Solitaire Fine Jewels has dedicated its craft to the art of bespoke fine jewellery. Every creation is individually cast in BIS hallmarked gold and handset with certified natural diamonds by master bench goldsmiths.',
+                'hero_description' => 'For over two decades, Aelina Jewel has dedicated its craft to the art of bespoke fine jewellery. Every creation is individually cast in BIS hallmarked gold and handset with certified natural diamonds by master bench goldsmiths.',
                 'hero_image' => 'about/hero_atelier.jpg',
                 'hero_image_alt' => 'Senior master goldsmith with 20 years experience crafting diamond solitaire at atelier bench',
 
@@ -29,14 +29,14 @@ class AboutPageSeeder extends Seeder
 
                 'story_eyebrow' => 'OUR 20-YEAR HERITAGE',
                 'story_title' => 'Two decades of uncompromising bench craftsmanship.',
-                'story_content' => "Founded over twenty years ago in 2004 by master gemologists and bench goldsmiths, Solitaire Fine Jewels emerged as an intimate private atelier dedicated to crafting custom engagement rings and heirloom jewels for connoisseurs.\n\nFor over two decades, we have held fast to one inviolable principle: zero mass manufacturing. Every solitary ring, necklace, and bracelet is crafted individually to order — cast in certified 14KT, 18KT, and 22KT hallmarked gold and handset under high magnification.\n\nWe ethically source only conflict-free, 100% certified natural diamonds with peerless clarity and cut grades. From private bridal commissions to signature solitaire bands, each piece carries an indelible mark of generational artisanal integrity.",
+                'story_content' => "Founded over twenty years ago in 2004 by master gemologists and bench goldsmiths, Aelina Jewel emerged as an intimate private atelier dedicated to crafting custom engagement rings and heirloom jewels for connoisseurs.\n\nFor over two decades, we have held fast to one inviolable principle: zero mass manufacturing. Every solitary ring, necklace, and bracelet is crafted individually to order — cast in certified 14KT, 18KT, and 22KT hallmarked gold and handset under high magnification.\n\nWe ethically source only conflict-free, 100% certified natural diamonds with peerless clarity and cut grades. From private bridal commissions to signature solitaire bands, each piece carries an indelible mark of generational artisanal integrity.",
                 'materials_content' => 'Certified authenticity: 100% natural certified diamonds (IGI / GIA certified), BIS Hallmarked 14K–22K gold, and ethically vetted conflict-free gemstones.',
 
                 'visit_cta_text' => 'VISIT OUR SHOWROOM',
                 'visit_cta_url' => '/contact',
 
-                'seo_title' => 'About Us — 20 Years of Fine Jewellery Mastery — Solitaire Fine Jewels',
-                'seo_description' => 'Discover the 20-year fine jewellery heritage, master goldsmiths, and certified diamond atelier of Solitaire Fine Jewels.',
+                'seo_title' => 'About Us — 20 Years of Fine Jewellery Mastery — Aelina Jewel',
+                'seo_description' => 'Discover the 20-year fine jewellery heritage, master goldsmiths, and certified diamond atelier of Aelina Jewel.',
                 'is_published' => true,
             ]
         );
@@ -105,7 +105,7 @@ class AboutPageSeeder extends Seeder
             ],
             [
                 'year' => '2026',
-                'title' => 'Solitaire Fine Jewels Global Maison',
+                'title' => 'Aelina Jewel Global Maison',
                 'description' => 'Serving patrons and collectors across more than 30 countries with complimentary insured worldwide shipping and bespoke made-to-order craft.',
                 'sort_order' => 5,
                 'is_active' => true,

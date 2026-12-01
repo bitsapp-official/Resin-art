@@ -18,14 +18,14 @@ class OrderFulfillmentService
      * Fulfill an order idempotently upon verified payment confirmation.
      *
      * @param Order $order
-     * @param string $paymentReference Stripe Payment Intent ID or Session ID
+     * @param string $paymentReference Razorpay Payment ID (`pay_...`) or verified gateway reference
      * @param array $paymentPayload Raw gateway payload metadata
      * @return Order
      */
     public static function fulfill(Order $order, string $paymentReference, array $paymentPayload = []): Order
     {
         return DB::transaction(function () use ($order, $paymentReference, $paymentPayload) {
-            // 1. Lock order row to prevent race conditions across webhook & sync redirect
+            // 1. Lock order row to prevent race conditions across webhook & sync callback
             $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
 
             if (!$lockedOrder) {
@@ -42,9 +42,14 @@ class OrderFulfillmentService
             $lockedOrder->update([
                 'status'            => Order::STATUS_CONFIRMED,
                 'payment_status'    => 'paid',
-                'payment_method'    => 'stripe',
+                'payment_method'    => 'razorpay',
                 'payment_reference' => $paymentReference,
             ]);
+
+            $paymentCurrency = strtolower((string) ($paymentPayload['currency'] ?? $lockedOrder->currency ?: config('services.razorpay.currency', 'inr')));
+            $paymentAmount = ($paymentPayload['entity'] ?? null) === 'payment' && isset($paymentPayload['amount']) && is_numeric($paymentPayload['amount'])
+                ? round(((float) $paymentPayload['amount']) / 100, 2)
+                : $lockedOrder->grand_total;
 
             // 4. Safely record Payment log (or update if existing)
             Payment::updateOrCreate(
@@ -53,9 +58,9 @@ class OrderFulfillmentService
                     'payment_reference' => $paymentReference,
                 ],
                 [
-                    'provider' => 'stripe',
-                    'amount'   => $lockedOrder->grand_total,
-                    'currency' => config('services.stripe.currency', 'inr'),
+                    'provider' => 'razorpay',
+                    'amount'   => $paymentAmount,
+                    'currency' => $paymentCurrency,
                     'status'   => 'successful',
                     'payload'  => $paymentPayload,
                 ]
@@ -132,7 +137,7 @@ class OrderFulfillmentService
                 }
             }
 
-            Log::info("Order {$lockedOrder->order_reference} successfully fulfilled via Stripe ({$paymentReference}).");
+            Log::info("Order {$lockedOrder->order_reference} successfully fulfilled via Razorpay ({$paymentReference}).");
 
             return $lockedOrder;
         });
