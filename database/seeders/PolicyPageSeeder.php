@@ -14,215 +14,140 @@ class PolicyPageSeeder extends Seeder
                 'slug'             => 'shipping',
                 'title'            => 'Shipping & Delivery Policy',
                 'hero_badge'       => 'COMPLIMENTARY WORLDWIDE DELIVERY',
-                'hero_label'       => '100% Insured armored & express dispatch from our bench to your hands.',
+                'hero_label'       => '100% Insured courier dispatch on bespoke made-to-order fine jewellery.',
                 'meta_title'       => 'Shipping & Delivery Policy — Aelina Jewel',
-                'meta_description' => 'Aelina Jewel provides 100% free insured express shipping worldwide on bespoke natural and CVD diamond jewellery orders.',
+                'meta_description' => 'Aelina Jewel shipping and insured delivery policy for bespoke diamond and gold jewellery orders.',
                 'content'          => '<h2>100% Free Worldwide Insured Shipping</h2>
-<p>At Aelina Jewel, we believe acquiring bespoke fine diamond and gold jewellery should be effortless and transparent from inception to handover. We provide <strong>100% complimentary, fully insured express shipping on every order worldwide</strong> — with zero shipping charges, zero handling surcharges, and zero hidden fees across India and international destinations including the United States, United Kingdom, United Arab Emirates, Europe, Singapore, Australia, and Canada.</p>
+<p>At Aelina Jewel, we provide <strong>100% complimentary, insured shipping</strong> on orders placed through our store — with zero extra shipping fees or hidden handling charges at checkout.</p>
 
 <h2>Bespoke Made-to-Order Production Timeline</h2>
-<p>Every creation from Aelina Jewel is <strong>individually made to order</strong> — never pulled from mass-produced warehouse shelves. Your piece is commissioned specifically to your exact finger size, gold purity (10KT, 14KT, 18KT, or 22KT), metal hue (Yellow, White, or Rose Gold), and diamond selection (Certified Natural or Lab-Grown CVD).</p>
+<p>Every piece from Aelina Jewel is <strong>crafted to order</strong> according to your selected ring size, gold purity (10KT, 14KT, 18KT, or 22KT), metal colour (Yellow Gold, White Gold, or Rose Gold), and diamond specifications rather than pulled from mass warehouse stock.</p>
 <ul>
-    <li><strong>Bench Crafting &amp; Quality Inspection:</strong> Please allow <strong>7 to 12 business days</strong> for precision 3D CAD engineering, lost-wax casting, microscopic diamond setting, BIS hallmark HUID laser engraving, and final 40x gemological inspection.</li>
-    <li><strong>Domestic Transit (India):</strong> Dispatched via specialized fine-jewellery armored and priority couriers (Sequel Logistics, BVC, or Blue Dart Apex), typically delivered within <strong>2 to 4 business days</strong> after dispatch.</li>
-    <li><strong>International Transit:</strong> Dispatched via insured global express logistics (Malca-Amit, Brinks, DHL Express, or FedEx Priority International), typically delivered within <strong>4 to 7 business days</strong> after dispatch.</li>
+    <li><strong>Production &amp; Dispatch Updates:</strong> Once your order is confirmed, crafting begins promptly after the 3-hour cancellation window closes. You will receive email notifications and live status updates as your piece progresses from workshop completion to dispatch.</li>
+    <li><strong>Order Tracking:</strong> You can check your order progress anytime using your Order Reference Number and checkout email on our <a href="/track-order">Order Tracking</a> page or inside your <a href="/account/orders">Account Orders</a> dashboard.</li>
 </ul>
 
 <h2>100% Door-to-Door Transit Insurance</h2>
-<p>Every parcel is 100% insured by Aelina Jewel under fine-jewellery bullion coverage from the moment it leaves our dispatch vault until it is signed for at your doorstep. In the rare event of transit loss or courier misplacement prior to verified handover, Aelina Jewel assumes full financial responsibility.</p>
+<p>Every shipment is insured by Aelina Jewel during transit until physical handover at your delivery address. In the event of verified courier loss prior to delivery, our support team will coordinate directly with our logistics partner and resolve your order.</p>
 
-<h2>Tamper-Evident Security Vault Packaging</h2>
-<p>To ensure privacy and protect your jewel in transit, all orders arrive inside a plain, unbranded exterior security box displaying no mention of diamonds, gold, or jewellery.</p>
-<p>Inside each sealed security vault box, you will find:</p>
+<h2>Secure Packaging &amp; Delivery Inspection</h2>
+<p>All orders are dispatched in discreet outer packaging bearing no visible mention of jewellery or diamonds inside, along with applicable product documentation and certificates inside the presentation box.</p>
+
+<h2>Mandatory Signature &amp; Package Inspection</h2>
+<p>For shipment security, deliveries require a recipient signature at the delivery address:</p>
 <ul>
-    <li>Our signature velvet presentation case enclosed in an heirloom outer box.</li>
-    <li>The original physical Gemological Certificate issued by an independent laboratory (<strong>IGI</strong>, <strong>GIA</strong>, or <strong>SGL</strong>) matching your diamond’s laser girdle inscription.</li>
-    <li>The official <strong>BIS Hallmark</strong> purity guarantee card bearing your 6-digit HUID verification code.</li>
-    <li>A complimentary optical micro-fiber polishing cloth and care guide.</li>
-    <li>An individually numbered tamper-evident security pouch sealed on camera at our dispatch bench.</li>
+    <li><strong>Check Before Accepting:</strong> Examine the outer parcel and seal carefully upon handover. If the outer packaging appears torn, crushed, opened, or tampered with, <strong>refuse delivery immediately</strong> and contact our support team.</li>
+    <li><strong>Record Unboxing Video:</strong> Upon accepting delivery, please record a <strong>continuous, unedited unboxing video</strong> from the sealed outer shipping label through opening the jewellery box inside, as detailed in our <a href="/legal/return">Return, Exchange &amp; Cancellation Policy</a>.</li>
 </ul>
 
-<h2>Mandatory Adult Signature, Photo ID &amp; OTP Verification</h2>
-<p>For your safety and transit insurance compliance, every shipment strictly requires a valid government-issued photo ID and adult signature upon handover. Domestic Indian orders also require a one-time verification code (<strong>OTP</strong>) sent to your registered mobile number. Couriers are strictly prohibited from leaving packages unattended, in mailboxes, or with third parties without authorization.</p>
+<h2>International Customs &amp; Duties</h2>
+<p>For deliveries outside India, any local customs duties, import taxes, or destination clearance fees charged by the destination country’s customs authorities are the responsibility of the recipient.</p>
 
-<h2>Delivery Inspection &amp; Mandatory Unboxing Video Notice</h2>
-<p>Before signing for your shipment, inspect the outer box and tamper-evident seal carefully:</p>
-<ul>
-    <li>If the outer shipping carton or security seal appears torn, crushed, opened, or re-taped, <strong>refuse delivery immediately</strong> and contact our Support Team.</li>
-    <li>Once accepted, please record a <strong>continuous, unedited 360-degree unboxing video</strong> starting from the sealed shipping label all the way through revealing the jewellery inside. Refer to our <a href="/legal/return">Return, Exchange &amp; Cancellation Policy</a> for full support and resolution details.</li>
-</ul>
-
-<h2>International Customs &amp; Import Duties</h2>
-<p>International orders ship with full diamond export declarations, commercial invoices, and gemological dossier copies for smooth customs clearance. Any destination import tariffs, VAT, or local customs clearance fees levied by the receiving country are borne by the recipient unless confirmed otherwise prior to dispatch.</p>
-
-<h2>Real-Time Tracking &amp; Support Concierge</h2>
-<p>Once your jewel passes final inspection, you will receive automated dispatch notifications with live courier tracking via Email and WhatsApp, and you can track your milestone anytime on our <a href="/track-order">Order Tracking</a> page or reach our support team at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a>.</p>',
+<h2>Support Contact</h2>
+<p>For delivery questions or address assistance before dispatch, reach our team at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> or via our <a href="/contact">Contact Page</a>.</p>',
             ],
             [
                 'slug'             => 'return',
                 'title'            => 'Return, Exchange & Cancellation Policy',
                 'hero_badge'       => 'BESPOKE MADE-TO-ORDER POLICY',
-                'hero_label'       => 'Custom crafted to order — Strict 3-Hour cancellation window & unboxing video support protocol.',
+                'hero_label'       => 'Custom made to order — 3-hour cancellation window & unboxing video support process.',
                 'meta_title'       => 'Return, Cancellation & Refund Policy — Aelina Jewel',
-                'meta_description' => 'Aelina Jewel made-to-order policy: 3-hour cancellation window, final-sale bespoke terms, continuous unboxing video verification, and support resolution.',
+                'meta_description' => 'Aelina Jewel made-to-order policy: 3-hour cancellation window, final-sale bespoke terms, and continuous unboxing video support process.',
                 'content'          => '<h2>Bespoke Made-to-Order Standard (Sell-Only / Final Sale)</h2>
-<p>Aelina Jewel operates as a dedicated fine-jewellery atelier. Every ring, necklace, bracelet, and pair of earrings in our catalog is <strong>strictly made to order</strong> — individually engineered, cast in hallmarked gold, and handset with certified Natural or Lab-Grown (CVD) diamonds specifically for your order.</p>
-<p>Because every creation is crafted to your exact ring size, gold karat (10KT, 14KT, 18KT, or 22KT), metal tone (Yellow, White, or Rose Gold), and stone selection, <strong>WE DO NOT ACCEPT RETURNS, EXCHANGES, OR REFUNDS. ALL SALES ARE FINAL.</strong></p>
-<p>We operate on a pure sell-only model. Unlike commercial chains that stock shelf inventory or re-circulate returned items, every patron receives a brand-new jewel poured and finished exclusively for them.</p>
+<p>Aelina Jewel creates fine jewellery on a <strong>strictly made-to-order basis</strong>. Every ring, necklace, bracelet, and pair of earrings is crafted individually to your chosen finger size, gold purity, metal hue, and diamond selection upon order confirmation.</p>
+<p>Because each creation is custom-made for your commission, <strong>WE DO NOT ACCEPT RETURNS, EXCHANGES, OR REFUNDS. ALL SALES ARE FINAL.</strong></p>
+<p>We operate on a pure sell-only model so every patron receives a newly crafted piece made exclusively for their order.</p>
 
-<h2>Strict Order Cancellation &amp; Modification Window (3 Hours)</h2>
-<p>Because our master bench begins CAD preparation and metal allocation shortly after order confirmation, we offer a strict <strong>3 Hours</strong> window from the exact timestamp of order placement during which you may cancel or modify an order without penalty.</p>
+<h2>Order Cancellation &amp; Modification Window (3 Hours)</h2>
+<p>You have a strict <strong>3 Hours</strong> window from the time of placing your order to cancel or request specification changes before crafting starts:</p>
 <ul>
-    <li><strong>How to Cancel Within 3 Hours:</strong> Immediately contact our Support Team via Email at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a>, via our <a href="/contact">Support &amp; Contact Form</a>, or via our official WhatsApp Concierge quoting your <strong>Order Reference Number</strong> (e.g., <code>MR-2026-XXXX</code>).</li>
-    <li><strong>Refund Timeline (Approved 3-Hour Cancellations):</strong> Refunds for orders cancelled within the 3-hour window are processed back to the original payment source (UPI, Credit/Debit Card, or NetBanking) within <strong>5 to 7 business days</strong>, subject to standard banking clearance cycles.</li>
-    <li><strong>After 3 Hours:</strong> Precious gold alloys are allocated to the crucible, custom 3D CAD parameters are locked, and certified stones are assigned from our vault. Once crafting begins after the 3-hour cutoff, orders <strong>cannot be cancelled, altered, or refunded</strong> under any circumstances.</li>
+    <li><strong>How to Cancel Within 3 Hours:</strong> You may cancel directly from <a href="/account/orders">My Account &rarr; Orders</a> using the cancellation option, or write immediately to our Support Team at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> / via our <a href="/contact">Contact Form</a> with your <strong>Order Reference Number</strong>.</li>
+    <li><strong>Refund on Approved 3-Hour Cancellations:</strong> Cancelled orders within the 3-hour window automatically log a refund request back to your original online payment method (processed via Razorpay). Refund credit timelines depend on your issuing bank or payment provider.</li>
+    <li><strong>After 3 Hours:</strong> Bespoke production and material allocation commence after 3 hours, after which orders cannot be cancelled, modified, or refunded.</li>
 </ul>
 
-<h2>Mandatory Unboxing Video Requirement (Transit Damage, Missing Item or Issue Resolution)</h2>
-<p>Every finished creation is inspected under 40x magnification, weighed, photographed, and sealed inside an individually numbered tamper-evident vault pouch prior to dispatch. If you ever experience a concern upon delivery — such as transit damage, seal tampering, incorrect specifications, or a manufacturing discrepancy — our Support Team is committed to resolving it swiftly through our verified video inspection protocol:</p>
+<h2>Mandatory Unboxing Video Requirement (Transit Damage, Missing Item or Issue Support)</h2>
+<p>If there is any concern with your delivery — such as transit damage, seal tampering, missing documentation, or an incorrect item — please follow this process so our Support Team can verify and help resolve the issue promptly:</p>
 <ul>
-    <li><strong>1. Check Seal Before Accepting:</strong> Inspect the exterior parcel before signing or sharing your delivery OTP. If the package or security tape is damaged or visibly tampered with, <strong>refuse delivery immediately</strong>.</li>
-    <li><strong>2. Record a Continuous, Uncut Unboxing Video:</strong> When opening your parcel, film a <strong>single, continuous, unedited video</strong> in clear lighting with zero cuts or pauses. The video must clearly show:
+    <li><strong>1. Inspect Outer Seal:</strong> If the outer shipping parcel appears torn, crushed, or tampered with at the time of delivery, please refuse delivery and notify our support team right away.</li>
+    <li><strong>2. Film a Continuous, Unedited Unboxing Video:</strong> While opening the parcel, record a <strong>single continuous video without cuts or pauses</strong> clearly showing:
         <ul>
-            <li>All sides of the sealed outer courier box with the shipping airway bill and order number clearly legible.</li>
-            <li>Breaking the outer security seal and opening the inner velvet jewellery box.</li>
-            <li>Inspecting the jewel, physical diamond certificate (IGI/GIA/SGL), and BIS HUID card clearly inside the frame.</li>
+            <li>All sides of the sealed outer package with the shipping label and order details visible.</li>
+            <li>Breaking the outer seal and opening the inner jewellery box.</li>
+            <li>The jewellery piece, tags, and accompanying documentation clearly inside the frame.</li>
         </ul>
     </li>
-    <li><strong>3. Report Within 24 Hours to Support Team:</strong> Email the uncut unboxing video, high-resolution photos of the issue, and your Order Reference Number to <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> (or submit via <a href="/account/support">Account Support Tickets</a> / <a href="/contact">Contact Us</a>) within <strong>24 hours of delivery</strong>.</li>
-    <li><strong>4. Dedicated Support Verification &amp; Complimentary Resolution:</strong> Our Gemological &amp; Quality Assurance Support Team will review your unboxing footage against our pre-dispatch vault recordings within <strong>24–48 business hours</strong>. Upon verification of a transit issue, wrong delivery, or genuine bench defect, Aelina Jewel will arrange complimentary insured reverse pickup and repair, re-set, or freshly re-craft your jewel to exact perfection at zero cost to you.</li>
-    <li><em>Important Notice:</em> Claims for missing items, stone damage, or wrong shipments submitted without a continuous outer-seal-to-jewel unboxing video cannot be validated under transit insurance terms and cannot be accepted.</li>
+    <li><strong>3. Contact Our Support Team Promptly:</strong> Share your <strong>Order Reference Number</strong>, the uncut unboxing video, and clear photos of the issue with our Support Team via Email at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a>, via our <a href="/contact">Contact Form</a>, or through <a href="/account/support">Account Support Tickets</a> so our team can review and assist you with the resolution process.</li>
+    <li><em>Note:</em> Claims regarding missing items, physical damage upon arrival, or wrong items cannot be verified or processed without a complete, unedited outer-seal-to-product unboxing video.</li>
 </ul>
 
-<h2>Ring Sizing &amp; Post-Delivery Care Assistance</h2>
-<p>We strongly encourage confirming your exact ring size before placing your commission. If an adjustment is needed after delivery, please contact our Support Team — eligible solitaire bands can be professionally resized by our atelier bench (nominal metal/bench charges apply if significant size expansion is required). Notice that heavily engraved or full eternity bands cannot be resized once cast.</p>
+<h2>Ring Sizing Advisory</h2>
+<p>Because each piece is made to your exact requested ring size, please verify your measurements carefully before placing an order or contact our team on the <a href="/contact">Contact</a> or <a href="/inquiry">Bespoke Inquiry</a> page if you need sizing guidance prior to checkout.</p>
 
 <h2>Lifetime Authenticity &amp; BIS Hallmarking Guarantee</h2>
-<p>While bespoke pieces remain final sale under our pure sell-only model, every acquisition is protected by our unconditional <strong>Lifetime Authenticity &amp; BIS Hallmarking Guarantee</strong>:</p>
-<ul>
-    <li><strong>100% Certified Diamonds (Natural &amp; CVD):</strong> Every centre diamond solitaire is accompanied by an independent laboratory certificate (<strong>IGI</strong>, <strong>GIA</strong>, or <strong>SGL</strong>) verifying exact carat weight, cut, color, clarity, and origin (Natural or Lab-Grown CVD) with matching laser girdle inscription.</li>
-    <li><strong>100% BIS Hallmarked Gold (HUID):</strong> Every gold creation carries the official Bureau of Indian Standards (BIS) Hallmark and unique 6-digit alphanumeric HUID code guaranteeing assayed metal fineness.</li>
-    <li><strong>Complimentary Lifetime Inspection &amp; Cleaning:</strong> Contact our concierge anytime to schedule complimentary studio ultrasonic cleaning, steam polishing, and microscopic prong security checks.</li>
-</ul>',
-            ],
-            [
-                'slug'             => 'warranty',
-                'title'            => 'Authenticity, Warranty & Care Policy',
-                'hero_badge'       => 'CERTIFICATION & LIFETIME CARE',
-                'hero_label'       => 'Independent diamond certification, BIS HUID hallmarking, and craftsmanship protection.',
-                'meta_title'       => 'Authenticity, Warranty & Jewellery Care — Aelina Jewel',
-                'meta_description' => 'Learn about Aelina Jewel IGI/GIA diamond certifications (Natural & CVD), BIS Hallmark HUID verification, 1-year manufacturing warranty, and care guide.',
-                'content'          => '<h2>100% Certified Natural &amp; Lab-Grown (CVD) Diamonds</h2>
-<p>Transparency is the cornerstone of Aelina Jewel. Whether you choose an earth-mined <strong>Natural Diamond</strong> or an ethically cultivated <strong>Lab-Grown CVD Diamond</strong>, every primary solitaire and fine jewel ships with its original, tamper-sealed gemological dossier from world-renowned independent laboratories including <strong>IGI</strong> (International Gemological Institute), <strong>GIA</strong> (Gemological Institute of America), or <strong>SGL</strong>.</p>
-<ul>
-    <li>Every solitaire report certifies exact 4Cs grading — <strong>Carat Weight</strong>, <strong>Color</strong>, <strong>Clarity</strong>, and <strong>Cut Proportion</strong> — alongside explicit disclosure of diamond origin.</li>
-    <li>Certificate numbers are micro-laser inscribed onto the diamond girdle and cross-verified by our senior gemologists before dispatch.</li>
-</ul>
-
-<h2>BIS Hallmarked Gold &amp; HUID Verification</h2>
-<p>Every 14KT, 18KT, and 22KT gold jewel from Aelina Jewel is officially assayed and stamped under the <strong>Bureau of Indian Standards (BIS)</strong> hallmarking framework:</p>
-<ul>
-    <li><strong>BIS Triangle Mark:</strong> Authenticates government-approved gold testing at an accredited Assaying &amp; Hallmarking Centre.</li>
-    <li><strong>Fineness Grade Stamp:</strong> Clearly marks karat purity (e.g., <code>14K585</code>, <code>18K750</code>, or <code>22K916</code>).</li>
-    <li><strong>6-Digit HUID Code:</strong> A unique Hallmark Unique Identification code laser-engraved on each piece that patrons can independently verify anytime through the official <em>BIS Care</em> mobile application.</li>
-</ul>
-
-<h2>1-Year Atelier Craftsmanship Warranty</h2>
-<p>Every Aelina Jewel creation carries a <strong>1-Year Manufacturing Craftsmanship Warranty</strong> from the date of delivery, covering genuine bench and structural defects:</p>
-<ul>
-    <li>Complimentary tightening of diamond prongs or pavé micro-settings that loosen under normal gentle wear.</li>
-    <li>Complimentary rhodium flash re-plating on 14KT/18KT White Gold pieces (once within the first 12 months).</li>
-    <li>Repair of defective clasps, hinge tolerances, or structural solder joints verified by our studio bench.</li>
-</ul>
-<p><strong>Exclusions:</strong> This warranty does not cover loss or theft, accidental crushing or bending from heavy impact, chemical corrosion from chlorine/bleach/perfumes, natural surface scratches accumulated through daily wear, lost centre/side stones resulting from external trauma, or any piece repaired, resized, or altered by an unauthorized third-party jeweller.</p>
-
-<h2>How to Claim Warranty or Support Assistance</h2>
-<p>If your piece requires a prong check, polishing, or craftsmanship inspection, please email <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> or raise a ticket under <a href="/account/support">Account Support</a> with your <strong>Order Reference Number</strong>, clear close-up photos, and a brief description. Our support specialists will guide you through insured studio drop-off or white-glove pickup options.</p>
-
-<h2>Fine Jewellery Care &amp; Storage Guidelines</h2>
-<ul>
-    <li>Store each jewel separately inside its lined velvet compartment or individual soft pouch so harder diamonds do not scratch softer gold bands.</li>
-    <li>Always remove rings and bracelets before gym workouts, swimming in chlorinated pools, gardening, or applying lotions, hairsprays, and household cleaners.</li>
-    <li>Clean gently at home using lukewarm water, a drop of mild pH-neutral soap, and an ultra-soft bristle brush, then pat dry with our complimentary micro-fiber cloth.</li>
-</ul>',
+<p>Every piece crafted by Aelina Jewel is backed by our <strong>Lifetime Authenticity &amp; BIS Hallmarking Guarantee</strong> confirming accurate diamond certification and gold purity as ordered.</p>',
             ],
             [
                 'slug'             => 'privacy',
                 'title'            => 'Privacy & Client Confidentiality',
-                'hero_badge'       => 'CLIENT CONFIDENTIALITY & DPDP COMPLIANCE',
-                'hero_label'       => 'Safeguarding your personal, KYC, and financial details with bank-grade discretion.',
+                'hero_badge'       => 'DATA PRIVACY & ACCOUNT SECURITY',
+                'hero_label'       => 'How we handle your account, order, inquiry, and Razorpay checkout information.',
                 'meta_title'       => 'Privacy Policy — Aelina Jewel',
-                'meta_description' => 'Aelina Jewel privacy policy aligned with India DPDP Act 2023, encrypted Razorpay checkout, surprise protection, and grievance contact.',
-                'content'          => '<h2>Our Commitment to Absolute Discretion &amp; Data Protection</h2>
-<p>At Aelina Jewel, acquiring bespoke diamonds and fine gold jewellery often marks life’s most intimate milestones and private surprises. We treat your personal information with strict statutory care aligned with India’s <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong> and global privacy standards. We never sell, rent, trade, or monetize client details to third-party marketers.</p>
+                'meta_description' => 'Privacy policy describing account signup, order checkout, Razorpay payment security, and customer support data practices at Aelina Jewel.',
+                'content'          => '<h2>Our Commitment to Client Privacy</h2>
+<p>At Aelina Jewel, we respect the privacy of every patron who visits, registers, or places an order on our website. We never sell, rent, or trade your personal information to third-party advertisers.</p>
 
-<h2>Information We Collect &amp; Purpose</h2>
-<p>We collect only the personal data strictly necessary to engineer, insure, clear customs for, and deliver your bespoke order:</p>
+<h2>Information We Collect on Our Website</h2>
+<p>We collect only the information you directly submit while using features on our platform:</p>
 <ul>
-    <li><strong>Identity &amp; Contact Information:</strong> Full name, email address, phone number, billing address, and insured delivery address.</li>
-    <li><strong>Bespoke Specifications:</strong> Ring sizing, metal purity preferences, engraving text, and inquiry notes.</li>
-    <li><strong>Statutory Compliance &amp; KYC:</strong> PAN Card details or valid Government Photo ID strictly when mandated by Indian Income Tax / Prevention of Money Laundering Act (<strong>PMLA</strong>) thresholds for high-value precious jewellery transactions, or by armored couriers/customs for delivery verification.</li>
-    <li><strong>Support &amp; Verification Records:</strong> Order history, support correspondence, and any unboxing video evidence voluntarily submitted for transit or craftsmanship resolution.</li>
+    <li><strong>Account Registration &amp; Login:</strong> When you create an account, we collect your name, email address, and encrypted password (verified via email confirmation link). Your saved delivery addresses, wishlist, and order history remain inside your private account. <em>Note: Aelina Jewel does not use mobile OTP login.</em></li>
+    <li><strong>Checkout &amp; Order Delivery:</strong> When you place an order, we collect your full name, email address, phone number (for delivery and order coordination), shipping address, and optional billing address.</li>
+    <li><strong>Custom Bespoke Inquiries &amp; Support:</strong> When you submit a <a href="/inquiry">Bespoke Inquiry</a>, <a href="/contact">Contact Form</a>, or <a href="/account/support">Support Ticket</a>, we collect your contact details, design preferences, any reference images you upload, and any unboxing video or photos you share with our Support Team to resolve a delivery issue.</li>
 </ul>
 
-<h2>Surprise Order &amp; Discreet Packaging Privacy</h2>
-<p>For engagement rings or milestone gifts, you may specify alternate contact coordinates or delivery instructions during checkout or via concierge. To prevent unwanted attention in transit, external courier labels and outer boxes never display the words &ldquo;Diamonds&rdquo;, &ldquo;Gold&rdquo;, or &ldquo;Jewellery&rdquo;.</p>
+<h2>Bank-Grade Transaction Security (Razorpay Payments)</h2>
+<p>All online payments on Aelina Jewel (UPI, Debit/Credit Cards, NetBanking, and Wallets) are processed over encrypted <strong>HTTPS / TLS</strong> connections through <strong>Razorpay</strong>. Aelina Jewel never views, collects, or stores your full card numbers, CVV codes, or banking PINs on our website servers.</p>
 
-<h2>Bank-Grade Transaction Security</h2>
-<p>All payments are processed over encrypted <strong>256-bit TLS/SSL</strong> connections through PCI-DSS Level 1 compliant payment gateways (Razorpay for UPI, Cards, NetBanking, and Wallets). Aelina Jewel never views, processes, or stores raw card numbers, CVV security codes, or banking PINs on its servers.</p>
+<h2>Courier &amp; Order Notifications</h2>
+<p>Your shipping name, phone number, and delivery address are shared strictly with our delivery partner to complete insured transit and send order status updates via email or WhatsApp where applicable.</p>
 
-<h2>Your Rights as a Data Principal</h2>
-<p>Under applicable Indian data protection law, you retain full rights to:</p>
-<ul>
-    <li>Request access to a summary of personal data maintained on your account.</li>
-    <li>Request correction or updating of inaccurate contact, billing, or shipping profiles.</li>
-    <li>Withdraw marketing consent or request deletion of non-statutory personal records (note that tax invoices and statutory bullion/PMLA transaction logs must be retained for mandatory legal audit periods).</li>
-</ul>
-
-<h2>Data Protection &amp; Grievance Officer</h2>
-<p>For any privacy questions, data correction requests, or statutory grievance escalation, please contact our designated Grievance &amp; Data Protection Officer:</p>
-<ul>
-    <li><strong>Email:</strong> <a href="mailto:privacy@aelinajewel.com">privacy@aelinajewel.com</a> / <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a></li>
-    <li><strong>Support Portal:</strong> <a href="/contact">Contact Concierge</a> (Acknowledged within <strong>48 hours</strong> and resolved within statutory timelines).</li>
-</ul>',
+<h2>Managing Your Data &amp; Account Deletion</h2>
+<p>You can update your profile details or saved addresses anytime from <a href="/account">My Account</a>, or delete your account profile directly inside your account settings. For privacy inquiries, data correction requests, or grievance assistance, please reach our team at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> or via our <a href="/contact">Contact Page</a>.</p>',
             ],
             [
                 'slug'             => 'terms',
                 'title'            => 'Terms & Conditions',
-                'hero_badge'       => 'MAISON USER AGREEMENT',
-                'hero_label'       => 'Terms governing bespoke jewellery commissions, compliance, and orders at Aelina Jewel.',
+                'hero_badge'       => 'WEBSITE TERMS OF USE',
+                'hero_label'       => 'Terms governing orders, made-to-order commissions, and website usage.',
                 'meta_title'       => 'Terms & Conditions — Aelina Jewel',
-                'meta_description' => 'Terms and conditions for Aelina Jewel fine diamond and gold jewellery orders, GST pricing, PMLA PAN rules, 3-hour cancellations, and jurisdiction.',
-                'content'          => '<h2>1. Acceptance of Terms &amp; Eligibility</h2>
-<p>By accessing, browsing, or commissioning any creation on Aelina Jewel, you agree to be legally bound by these Terms &amp; Conditions, our <a href="/legal/shipping">Shipping &amp; Delivery Policy</a>, <a href="/legal/return">Return, Exchange &amp; Cancellation Policy</a>, <a href="/legal/warranty">Authenticity &amp; Warranty Policy</a>, and <a href="/legal/privacy">Privacy Policy</a>. You confirm that you are at least 18 years of age and legally competent to contract under the <strong>Indian Contract Act, 1872</strong>.</p>
+                'meta_description' => 'Terms and conditions for orders, online payments, 3-hour cancellations, and bespoke commissions at Aelina Jewel.',
+                'content'          => '<h2>1. Acceptance of Terms</h2>
+<p>By accessing this website, creating an account, or placing an order with Aelina Jewel, you agree to these Terms &amp; Conditions along with our <a href="/legal/shipping">Shipping &amp; Delivery Policy</a>, <a href="/legal/return">Return, Exchange &amp; Cancellation Policy</a>, and <a href="/legal/privacy">Privacy Policy</a>.</p>
 
-<h2>2. Bespoke Made-to-Order Nature of Goods &amp; 3-Hour Cancellation</h2>
-<p>All jewellery pieces showcased on Aelina Jewel are individually crafted to order upon payment confirmation. Submitting an order establishes a custom manufacturing commission. Because raw gold and certified diamonds are permanently allocated to your specifications, cancellations or modifications are accepted strictly within <strong>3 Hours</strong> of order placement. Beyond 3 hours, all sales are final, non-cancellable, non-returnable, and non-exchangeable (subject only to verified transit/defect resolution accompanied by an unbroken unboxing video under our Return Policy).</p>
+<h2>2. Account Registration &amp; Checkout Eligibility</h2>
+<p>Purchases require a registered account created with your email and password, and accurate shipping and contact information at checkout. You agree to keep your account password confidential and notify us promptly of any unauthorized access.</p>
 
-<h2>3. Diamond (Natural &amp; CVD) &amp; BIS Gold Specifications</h2>
-<p>Every diamond solitaire is independently graded by <strong>IGI</strong>, <strong>GIA</strong>, or <strong>SGL</strong> with transparent origin disclosure (Natural or Lab-Grown CVD), and all gold items carry <strong>BIS Hallmarking with HUID</strong>. Because every creation is hand-finished by master bench goldsmiths, minor artisanal tolerances in finished gold weight (<code>±0.15g</code>) and carat weight (<code>±0.02ct</code>) are natural industry standards and do not constitute a defect or variance claim.</p>
+<h2>3. Bespoke Made-to-Order Nature of Goods &amp; 3-Hour Cancellation</h2>
+<p>All jewellery pieces displayed on this website are crafted to order based on the metal purity, metal tone, ring size, and specifications chosen by you. Cancellations or modifications are accepted strictly within <strong>3 Hours</strong> of placing an order (via Account Orders or by contacting our support team). Beyond 3 hours, all sales are final and non-returnable, except for verified transit damage or item discrepancies reported with an unbroken unboxing video under our Return Policy.</p>
 
-<h2>4. Dynamic Pricing, Jewellery GST &amp; Typographical Errors</h2>
-<p>Domestic Indian prices are displayed in Indian Rupees (₹) inclusive of applicable Goods and Services Tax (<strong>GST</strong>, currently 3% on fine gold &amp; diamond jewellery under Indian tax regulations). Due to live fluctuations in global gold bullion and diamond markets, catalog pricing is subject to update without prior notice prior to order checkout. In the rare event of a clear technical pricing or stock listing error, Aelina Jewel reserves the right to cancel the affected order prior to production and issue a full 100% refund.</p>
+<h2>4. Pricing, Multi-Currency Display &amp; Payments</h2>
+<p>Prices are displayed in the currency selected by you (base pricing in INR). All website payments are processed online through our Razorpay payment gateway. In the event of an inadvertent technical or pricing error on the site, Aelina Jewel reserves the right to cancel the affected order prior to crafting and issue a full refund.</p>
 
-<h2>5. High-Value Transaction Compliance (PMLA &amp; Income Tax Act)</h2>
-<p>In compliance with Indian statutory regulations including the <strong>Prevention of Money Laundering Act (PMLA)</strong> and the Income Tax Act, 1961:</p>
-<ul>
-    <li>Valid <strong>PAN Card</strong> documentation (or applicable statutory declaration with government photo ID) is mandatory for precious jewellery orders exceeding statutory INR thresholds (₹2,00,000 and above).</li>
-    <li>Cash transactions beyond permitted statutory caps are strictly prohibited.</li>
-    <li>For high-value online card or international payments, Aelina Jewel’s security team may request brief identity/billing verification prior to releasing the order into gold casting to protect cardholders against unauthorized transactions.</li>
-</ul>
+<h2>5. Product Imagery &amp; Craft Variations</h2>
+<p>Each piece is handcrafted, so minor natural variations in finished metal weight or stone setting proportions are normal for bespoke jewellery. Product photographs and renders are provided for accurate visual representation across gold tones.</p>
 
-<h2>6. Intellectual Property Rights</h2>
-<p>All jewellery designs, proprietary prong settings, 3D CAD geometry, product photography, logos, SVG crests, trademarks, and editorial copy on this website remain the sole intellectual property of Aelina Jewel. Unauthorized scraping, mirroring, CAD replication, or commercial reproduction is strictly prohibited under applicable intellectual property statutes.</p>
+<h2>6. Intellectual Property</h2>
+<p>All designs, jewellery photography, brand marks, logos, and text displayed on Aelina Jewel belong exclusively to Aelina Jewel and may not be copied or reused commercially without written permission.</p>
 
-<h2>7. Limitation of Liability &amp; Force Majeure</h2>
-<p>Aelina Jewel’s maximum aggregate liability arising out of any bespoke commission shall in no event exceed the actual purchase price paid for that specific order. Aelina Jewel shall not be liable for indirect or consequential delays caused by force majeure events, armored courier disruptions, customs holds, natural calamities, or statutory regulatory lockdowns.</p>
+<h2>7. Limitation of Liability</h2>
+<p>To the maximum extent permitted by applicable law, Aelina Jewel’s liability relating to any order is limited to the purchase amount paid by the customer for that order.</p>
 
-<h2>8. Support Escalation &amp; Governing Jurisdiction</h2>
-<p>For order assistance, unboxing claims, or grievances, write to our Support Team at <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> or visit <a href="/contact">Contact Us</a>. These Terms &amp; Conditions shall be governed by and construed exclusively under the laws of India, with exclusive jurisdiction vested in the competent courts of Mumbai, Maharashtra, India.</p>',
+<h2>8. Support &amp; Governing Law</h2>
+<p>For any order questions, support requests, or legal notices, please write to <a href="mailto:concierge@aelinajewel.com">concierge@aelinajewel.com</a> or visit our <a href="/contact">Contact Page</a>. These terms are governed by applicable Indian law.</p>',
             ],
         ];
+
+        PolicyPage::whereNotIn('slug', ['shipping', 'return', 'privacy', 'terms'])->delete();
 
         foreach ($pages as $page) {
             PolicyPage::updateOrCreate(
