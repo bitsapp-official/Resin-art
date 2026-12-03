@@ -52,7 +52,9 @@ Thumbs.db
 *Stripe*Compliance*
 *Stripe*Activation*
 
-# Archives and Local Database Dumps
+# Archives, Spreadsheets and Local Database Dumps
 *.zip
 *.sql
+*.xlsx
+Aelina_Jewel_Client_Content_Sheet.xlsx
 
