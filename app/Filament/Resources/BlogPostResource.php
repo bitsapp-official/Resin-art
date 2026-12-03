@@ -88,15 +88,6 @@ class BlogPostResource extends Resource
                                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                     ->maxSize(5120)
                                     ->columnSpanFull(),
-
-                                Forms\Components\FileUpload::make('og_image')
-                                    ->label('Social Share (Open Graph) Image')
-                                    ->disk('public')
-                                    ->directory('blog/og')
-                                    ->visibility('public')
-                                    ->image()
-                                    ->maxSize(5120)
-                                    ->columnSpanFull(),
                             ]),
                     ])
                     ->columnSpan(['lg' => 2]),
