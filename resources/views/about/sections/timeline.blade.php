@@ -8,7 +8,7 @@
                 <span class="text-[10px] uppercase tracking-[0.3em] font-semibold text-[#8E877D]">
                     OUR CHRONICLE
                 </span>
-                <h2 class="font-editorial text-2xl sm:text-4xl lg:text-[52px] text-[#1C1917] font-light tracking-tight leading-tight">
+                <h2 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light tracking-tight leading-tight">
                     A house built on patience.
                 </h2>
                 <p class="text-[14px] sm:text-[15px] text-[#78716C] font-light max-w-lg mx-auto">

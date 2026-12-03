@@ -19,8 +19,6 @@ class AboutPage extends Model
         'hero_description',
         'hero_image',
         'hero_image_alt',
-        'founder_quote',
-        'founder_name',
         'story_eyebrow',
         'story_title',
         'story_content',

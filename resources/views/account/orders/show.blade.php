@@ -355,10 +355,37 @@
                                 <span class="font-medium">- {{ $orderSymbol }} {{ number_format($order->discount, $decimals) }}</span>
                             </div>
                         @endif
-                        <div class="flex justify-between text-[#78716C]">
-                            <span>Taxes (GST 3%)</span>
-                            <span class="font-normal text-[11.5px] text-[#78716C]">Included in price</span>
-                        </div>
+                        @php
+                            $accountTaxInfo = \App\Services\InvoiceFormattingService::calculateOrderTaxBreakdown($order);
+                        @endphp
+                        @if($accountTaxInfo['is_domestic'])
+                            @if($accountTaxInfo['gst_mode'] === 'CGST_SGST')
+                                <div class="flex justify-between text-[#78716C]">
+                                    <span>CGST ({{ $accountTaxInfo['half_rate_label'] }}%) + SGST ({{ $accountTaxInfo['half_rate_label'] }}%)</span>
+                                    <span class="font-normal text-[11.5px] text-[#78716C]">{{ $orderSymbol }} {{ number_format($accountTaxInfo['tax_total'], $decimals) }} (Included)</span>
+                                </div>
+                            @elseif($accountTaxInfo['gst_mode'] === 'CGST_UTGST')
+                                <div class="flex justify-between text-[#78716C]">
+                                    <span>CGST ({{ $accountTaxInfo['half_rate_label'] }}%) + UTGST ({{ $accountTaxInfo['half_rate_label'] }}%)</span>
+                                    <span class="font-normal text-[11.5px] text-[#78716C]">{{ $orderSymbol }} {{ number_format($accountTaxInfo['tax_total'], $decimals) }} (Included)</span>
+                                </div>
+                            @elseif($accountTaxInfo['gst_mode'] === 'IGST')
+                                <div class="flex justify-between text-[#78716C]">
+                                    <span>IGST ({{ $accountTaxInfo['rate_label'] }}%)</span>
+                                    <span class="font-normal text-[11.5px] text-[#78716C]">{{ $orderSymbol }} {{ number_format($accountTaxInfo['tax_total'], $decimals) }} (Included)</span>
+                                </div>
+                            @else
+                                <div class="flex justify-between text-[#78716C]">
+                                    <span>Taxes (GST {{ $accountTaxInfo['rate_label'] }}%)</span>
+                                    <span class="font-normal text-[11.5px] text-[#78716C]">Included in price</span>
+                                </div>
+                            @endif
+                        @else
+                            <div class="flex justify-between text-[#78716C]">
+                                <span>{{ $accountTaxInfo['lut_arn'] !== '' ? 'Export IGST (0% LUT)' : 'Export GST (Zero-Rated)' }}</span>
+                                <span class="font-normal text-[11.5px] text-[#78716C]">{{ $orderSymbol }} {{ number_format(0, $decimals) }} (Export)</span>
+                            </div>
+                        @endif
                         <div class="flex justify-between text-[#78716C]">
                             <span>Shipping</span>
                             <span class="text-[#1C1917] font-medium">

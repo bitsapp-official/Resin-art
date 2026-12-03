@@ -1,5 +1,5 @@
 <x-app-layout title="Set New Password — Aelina Jewel">
-    <div class="min-h-[75vh] flex items-center justify-center py-10 sm:py-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
+    <div class="min-h-[70vh] flex items-center justify-center pt-2 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
         <div class="max-w-[1060px] w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
             
             {{-- Left column welcome text --}}
@@ -8,7 +8,7 @@
                     <span class="w-6 h-[1px] bg-[#8E877D] inline-block"></span>
                     <span>RECOVERY</span>
                 </div>
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-[64px] text-[#1C1917] font-light leading-[1.08] sm:leading-[1.05] tracking-tight">
+                <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[46px] text-[#1C1917] font-light leading-[1.1] tracking-tight">
                     Set a new <em class="italic font-normal">password.</em>
                 </h1>
                 <p class="text-[13.5px] text-[#78716C] font-light leading-relaxed max-w-md pt-1">
@@ -40,14 +40,12 @@
 
                         <div class="space-y-1.5">
                             <label class="block text-[9px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">NEW PASSWORD</label>
-                            <input type="password" name="password" required autofocus
-                                   class="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAF8F5] border border-[#DFD9CE] rounded-xl sm:rounded-[1.125rem] text-xs text-[#1C1917] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                            <x-password-input name="password" required autofocus autocomplete="new-password" :has-error="$errors->has('password')" />
                         </div>
 
                         <div class="space-y-1.5">
                             <label class="block text-[9px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">CONFIRM NEW PASSWORD</label>
-                            <input type="password" name="password_confirmation" required 
-                                   class="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAF8F5] border border-[#DFD9CE] rounded-xl sm:rounded-[1.125rem] text-xs text-[#1C1917] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                            <x-password-input name="password_confirmation" required autocomplete="new-password" :has-error="$errors->has('password_confirmation')" />
                         </div>
 
                         <div class="pt-2">

@@ -1,15 +1,15 @@
 <x-app-layout title="Verify Email — Aelina Jewel">
-    <div class="min-h-[75vh] flex items-center justify-center py-10 sm:py-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
+    <div class="min-h-[70vh] flex items-center justify-center pt-2 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
         <div class="max-w-[1060px] w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
             
             {{-- Left column welcome text --}}
-            <div class="lg:col-span-5 space-y-3 sm:space-y-5 text-left relative z-10">
-                <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.25em] font-medium text-[#8E877D]">
-                    <span class="w-8 h-[1px] bg-[#D9D2C5] inline-block"></span>
+            <div class="lg:col-span-5 space-y-2.5 sm:space-y-3.5 text-left relative z-10">
+                <div class="flex items-center space-x-2.5 text-[9.5px] uppercase tracking-[0.25em] font-medium text-[#8E877D]">
+                    <span class="w-6 h-[1px] bg-[#D9D2C5] inline-block"></span>
                     <span>VERIFICATION</span>
                 </div>
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-[68px] text-[#1C1917] font-light leading-[1.25] tracking-tight">
-                    Verify your <span class="block mt-1 sm:mt-3 italic font-normal text-[#1C1917]">email.</span>
+                <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[46px] text-[#1C1917] font-light leading-[1.15] tracking-tight">
+                    Verify your <span class="block mt-1 italic font-normal text-[#1C1917]">email.</span>
                 </h1>
                 <p class="text-[13.5px] sm:text-[14px] text-[#78716C] font-light leading-relaxed max-w-sm pt-1">
                     Please check your inbox for a secure activation link to complete your atelier registration.

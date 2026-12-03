@@ -2,24 +2,28 @@
 <div class="min-h-screen bg-transparent">
     <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 pt-2 sm:pt-4 pb-20">
 
-        {{-- ── HERO HEADER SECTION ──────────────────────────────── --}}
-        <div class="pt-1 pb-6 sm:pb-8 border-b border-[#E5DFD3]/80 space-y-2 sm:space-y-3 animate-fade-up">
-            <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.28em] font-medium text-[#8E877D]">
-                <span class="w-8 h-[1px] bg-[#D9D2C5] inline-block"></span>
-                <span>{{ $eyebrow }}</span>
+        {{-- ── COMPACT CATALOG HEADER ──────────────────────────────── --}}
+        <div class="pt-0 pb-3 sm:pb-4 border-b border-[#E5DFD3]/80 flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 animate-fade-up">
+            <div>
+                <div class="flex items-center space-x-2 text-[9px] uppercase tracking-[0.26em] font-medium text-[#8E877D] mb-0.5">
+                    <span class="w-5 h-[1px] bg-[#D9D2C5] inline-block"></span>
+                    <span>{{ $eyebrow }}</span>
+                </div>
+
+                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[34px] text-[#1C1917] font-light leading-[1.12] tracking-tight">
+                    {!! $title !!}
+                </h1>
             </div>
 
-            <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light leading-[1.08] tracking-tight">
-                {!! $title !!}
-            </h1>
-
-            <p class="text-[13px] sm:text-[15px] text-[#78716C] font-light leading-relaxed max-w-xl pt-1">
-                {{ $subtitle }}
-            </p>
+            @if(!empty($subtitle))
+                <p class="text-xs sm:text-[13px] text-[#78716C] font-light leading-snug max-w-md sm:text-right pb-0.5">
+                    {{ $subtitle }}
+                </p>
+            @endif
         </div>
 
         {{-- ── FILTER & SORT BAR (CLEAN) ────────────────────────── --}}
-        <form method="GET" class="flex flex-wrap items-center justify-between gap-4 py-4 mb-6">
+        <form method="GET" class="flex flex-wrap items-center justify-between gap-4 py-3 mb-3">
             <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.25em] font-medium text-[#8E877D]">
                 <span>AVAILABLE PIECES</span>
                 <span class="text-[#D9D2C5]">•</span>
@@ -38,7 +42,7 @@
 
         {{-- ── PRODUCT GRID ─────────────────────────────────────── --}}
         @if($products->count() > 0)
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 pt-4 pb-16">
+            <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-3.5 gap-y-7 sm:gap-6 lg:gap-8 pt-4 pb-16">
                 @foreach($products as $product)
                     @include('components.product-card', ['product' => $product, 'wishlistIds' => $wishlistIds])
                 @endforeach

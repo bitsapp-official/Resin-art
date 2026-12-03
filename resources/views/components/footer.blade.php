@@ -54,8 +54,8 @@
                 <h4 class="text-[11px] uppercase tracking-[0.22em] font-semibold text-[#C7B69C]">Policies</h4>
                 <ul class="space-y-2.5 text-[13.5px] font-normal">
                     <li><a href="{{ route('legal.shipping') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Shipping policy</a></li>
-                    <li><a href="{{ route('legal.return') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Return policy</a></li>
-                    <li><a href="{{ route('legal.terms') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Terms & conditions</a></li>
+                    <li><a href="{{ route('legal.return') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Return &amp; cancellation</a></li>
+                    <li><a href="{{ route('legal.terms') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Terms &amp; conditions</a></li>
                     <li><a href="{{ route('legal.privacy') }}" class="text-[#CCC5B9] hover:text-white hover:translate-x-1 transition-all duration-200 inline-block">Privacy policy</a></li>
                 </ul>
             </div>
@@ -73,9 +73,9 @@
             <!-- Right: E-Commerce Social Media Icons with Luxury Hover Effects -->
             <div class="flex items-center space-x-3">
                 <!-- Instagram -->
-                <a href="{{ \App\Models\SiteSetting::get('footer_instagram_url', 'https://instagram.com') }}" 
+                <a href="{{ \App\Models\SiteSetting::get('footer_instagram_url', 'https://www.instagram.com/aelinajewel/') }}" 
                    target="_blank" 
-                   rel="noopener" 
+                   rel="noopener noreferrer" 
                    aria-label="Instagram"
                    title="Follow on Instagram"
                    class="group w-9 h-9 rounded-full bg-[#1A1612] border border-[#2E261F] flex items-center justify-center text-[#A8A29A] hover:text-[#12100E] hover:bg-[#C7B69C] hover:border-[#C7B69C] hover:-translate-y-1 hover:shadow-[0_6px_16px_rgba(199,182,156,0.35)] active:scale-95 transition-all duration-300 ease-out">
@@ -85,9 +85,9 @@
                 </a>
 
                 <!-- YouTube -->
-                <a href="{{ \App\Models\SiteSetting::get('footer_youtube_url', 'https://youtube.com') }}" 
+                <a href="{{ \App\Models\SiteSetting::get('footer_youtube_url', 'https://www.youtube.com/@Aelinajewel') }}" 
                    target="_blank" 
-                   rel="noopener" 
+                   rel="noopener noreferrer" 
                    aria-label="YouTube"
                    title="Watch on YouTube"
                    class="group w-9 h-9 rounded-full bg-[#1A1612] border border-[#2E261F] flex items-center justify-center text-[#A8A29A] hover:text-[#12100E] hover:bg-[#C7B69C] hover:border-[#C7B69C] hover:-translate-y-1 hover:shadow-[0_6px_16px_rgba(199,182,156,0.35)] active:scale-95 transition-all duration-300 ease-out">
@@ -98,9 +98,9 @@
 
 
                 <!-- Facebook -->
-                <a href="{{ \App\Models\SiteSetting::get('footer_facebook_url', 'https://facebook.com') }}" 
+                <a href="{{ \App\Models\SiteSetting::get('footer_facebook_url', 'https://www.facebook.com/profile.php?id=61596940447540') }}" 
                    target="_blank" 
-                   rel="noopener" 
+                   rel="noopener noreferrer" 
                    aria-label="Facebook"
                    title="Join on Facebook"
                    class="group w-9 h-9 rounded-full bg-[#1A1612] border border-[#2E261F] flex items-center justify-center text-[#A8A29A] hover:text-[#12100E] hover:bg-[#C7B69C] hover:border-[#C7B69C] hover:-translate-y-1 hover:shadow-[0_6px_16px_rgba(199,182,156,0.35)] active:scale-95 transition-all duration-300 ease-out">

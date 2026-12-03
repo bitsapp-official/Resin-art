@@ -14,9 +14,9 @@
             </div>
         @endif
 
-        <div class="border-b border-[#E6E1D7] pb-4 sm:pb-6 mb-6 sm:mb-8 flex items-baseline justify-between">
-            <h1 class="font-editorial text-3xl sm:text-5xl italic text-[#1C1917] font-light">Your bag</h1>
-            <span class="text-xs uppercase tracking-widest text-[#78716C] font-semibold">{{ (int) $cart->items->sum('quantity') }} Piece(s)</span>
+        <div class="border-b border-[#E6E1D7] pb-3 sm:pb-4 mb-5 sm:mb-6 flex items-baseline justify-between">
+            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[34px] italic text-[#1C1917] font-light">Your bag</h1>
+            <span class="text-[11px] uppercase tracking-widest text-[#78716C] font-semibold">{{ (int) $cart->items->sum('quantity') }} Piece(s)</span>
         </div>
 
         @if($cart->items->count() > 0)

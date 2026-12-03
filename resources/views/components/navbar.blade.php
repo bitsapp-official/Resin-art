@@ -16,9 +16,17 @@
     </div>
 
     <div class="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-3 pointer-events-auto">
-        {{-- Main Header Capsule --}}
-        <header class="max-w-[1400px] mx-auto glass-nav rounded-full px-5 sm:px-6 lg:px-8 py-2.5 sm:py-3 border border-[#EBE6DD]/80 shadow-sm backdrop-blur-md">
-            <div class="flex items-center justify-between">
+        {{-- Main Header Capsule with Fine-Jewellery Milgrain Beaded Gold Rim --}}
+        <header class="relative max-w-[1400px] mx-auto glass-nav rounded-full px-5 sm:px-7 lg:px-9 py-2.5 sm:py-3">
+            {{-- Inner Champagne Milgrain Beaded Border & Subtle Twin End-Cap Diamond Studs --}}
+            <span class="pointer-events-none absolute inset-[3.5px] rounded-full border border-dotted border-[#C7A46B]/45" aria-hidden="true"></span>
+            <svg class="hidden md:block pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 text-[#C7A46B]/80" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                <polygon points="5,0 10,5 5,10 0,5" />
+            </svg>
+            <svg class="hidden md:block pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-2 h-2 text-[#C7A46B]/80" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                <polygon points="5,0 10,5 5,10 0,5" />
+            </svg>
+            <div class="relative z-10 flex items-center justify-between">
 
                 <!-- LEFT: Full Official Brand Logo (Aelina Jewel - Inline SVG for 0ms No-Blink Reload) -->
                 <div class="flex items-center">

@@ -2,12 +2,12 @@
     <div class="min-h-[70vh] max-w-4xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 pb-12 sm:pb-16 space-y-6 sm:space-y-8 w-full min-w-0">
         
         {{-- Header block --}}
-        <div class="space-y-3 sm:space-y-4 border-b border-[#E5DFD3]/80 pb-6 sm:pb-8">
-            <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.28em] font-medium text-[#8E877D]">
-                <span class="w-8 h-[1px] bg-[#D9D2C5] inline-block"></span>
+        <div class="space-y-2 sm:space-y-2.5 border-b border-[#E5DFD3]/80 pb-4 sm:pb-6">
+            <div class="flex items-center space-x-2.5 text-[9.5px] uppercase tracking-[0.26em] font-medium text-[#8E877D]">
+                <span class="w-6 h-[1px] bg-[#D9D2C5] inline-block"></span>
                 <span>{{ $page->hero_badge ?? 'LEGAL NOTICE' }}</span>
             </div>
-            <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light leading-tight">
+            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[38px] text-[#1C1917] font-light leading-tight">
                 {{ $page->title }}<span class="text-[#8E877D]">.</span>
             </h1>
             @if($page->hero_label)
@@ -36,7 +36,7 @@
             </span>
             <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                 <a href="{{ route('legal.shipping') }}" class="hover:text-[#1C1917] transition-colors {{ $page->slug === 'shipping' ? 'underline font-medium text-[#1C1917]' : '' }}">Shipping</a>
-                <a href="{{ route('legal.return') }}" class="hover:text-[#1C1917] transition-colors {{ $page->slug === 'return' ? 'underline font-medium text-[#1C1917]' : '' }}">Returns & Cancellations</a>
+                <a href="{{ route('legal.return') }}" class="hover:text-[#1C1917] transition-colors {{ $page->slug === 'return' ? 'underline font-medium text-[#1C1917]' : '' }}">Returns &amp; Cancellations</a>
                 <a href="{{ route('legal.privacy') }}" class="hover:text-[#1C1917] transition-colors {{ $page->slug === 'privacy' ? 'underline font-medium text-[#1C1917]' : '' }}">Privacy</a>
                 <a href="{{ route('legal.terms') }}" class="hover:text-[#1C1917] transition-colors {{ $page->slug === 'terms' ? 'underline font-medium text-[#1C1917]' : '' }}">Terms</a>
             </div>

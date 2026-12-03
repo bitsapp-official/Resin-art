@@ -1,6 +1,6 @@
 <x-app-layout title="Collections — Aelina Jewel">
 <div class="min-h-screen bg-transparent w-full min-w-0">
-    <div class="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 sm:pt-4 pb-16 sm:pb-24 space-y-6 sm:space-y-8 lg:space-y-10 w-full min-w-0">
+    <div class="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 pt-1 sm:pt-2 pb-16 sm:pb-24 space-y-5 sm:space-y-7 w-full min-w-0">
 
         {{-- ── BREADCRUMB ──────────────────────────────────────── --}}
         <nav class="flex items-center flex-wrap gap-x-2 gap-y-1 text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#8E877D] font-medium">
@@ -9,26 +9,28 @@
             <span class="text-[#1C1917] font-semibold">Collections</span>
         </nav>
 
-        {{-- ── HERO HEADER SECTION ──────────────────────────────── --}}
-        <div class="space-y-2.5 sm:space-y-3 max-w-3xl">
-            <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.25em] sm:tracking-[0.3em] font-medium text-[#8E877D]">
-                <span class="w-8 h-[1px] bg-[#C5BEB2] inline-block"></span>
-                <span>COLLECTIONS</span>
-                <span class="text-[#C5BEB2]">•</span>
-                <span class="text-[#1C1917] font-semibold">{{ $collections->count() }} SERIES</span>
+        {{-- ── COMPACT CATALOG HEADER ──────────────────────────────── --}}
+        <div class="pb-3 sm:pb-4 border-b border-[#E5DFD3]/80 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+                <div class="flex items-center space-x-2 text-[9px] uppercase tracking-[0.24em] font-medium text-[#8E877D] mb-0.5">
+                    <span class="w-5 h-[1px] bg-[#C5BEB2] inline-block"></span>
+                    <span>COLLECTIONS</span>
+                    <span class="text-[#C5BEB2]">•</span>
+                    <span class="text-[#1C1917] font-semibold">{{ $collections->count() }} SERIES</span>
+                </div>
+
+                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[38px] text-[#1C1917] font-light leading-[1.12] tracking-tight">
+                    Four ways to <em class="italic font-normal">wear fine diamonds.</em>
+                </h1>
             </div>
 
-            <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl xl:text-[68px] text-[#1C1917] font-light leading-[1.1] sm:leading-[1.08] tracking-tight">
-                Four ways to <em class="italic font-normal">wear fine diamonds.</em>
-            </h1>
-
-            <p class="text-xs sm:text-[14px] md:text-[15px] text-[#78716C] font-light leading-relaxed max-w-xl pt-0.5">
+            <p class="text-xs sm:text-[13px] text-[#78716C] font-light leading-snug max-w-sm sm:text-right pb-0.5">
                 Each collection is released once. Once poured, once signed, never reissued.
             </p>
         </div>
 
         {{-- ── COLLECTIONS LOOP (RESPONSIVE 2-COLUMN GRID) ────────────── --}}
-        <div class="space-y-14 sm:space-y-20 lg:space-y-28">
+        <div class="space-y-10 sm:space-y-16 lg:space-y-20">
             @foreach($collections as $collection)
                 @php
                     $isEven = $loop->index % 2 == 0;

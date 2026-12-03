@@ -30,8 +30,8 @@ class PolicyPage extends Model
     public static function canonicalPages(): array
     {
         return [
-            'shipping'     => 'Shipping Policy',
-            'return'       => 'Return & Cancellation Policy',
+            'shipping'     => 'Shipping & Delivery Policy',
+            'return'       => 'Return, Exchange & Cancellation Policy',
             'privacy'      => 'Privacy Policy',
             'terms'        => 'Terms & Conditions',
         ];

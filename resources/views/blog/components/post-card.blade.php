@@ -4,7 +4,7 @@
 
 @if($featured)
     <!-- FEATURED ARTICLE HERO CARD -->
-    <article class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center rounded-3xl bg-[#FCFAF7] border border-[#E8E2D8] p-5 sm:p-7 lg:p-8 hover:border-[#D5C7B2] hover:shadow-[0_20px_50px_rgba(173,149,117,0.15)] transition-all duration-500 group">
+    <article class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center rounded-3xl bg-[#FBF9F5] p-5 sm:p-7 lg:p-8 shadow-[0_2px_18px_rgba(28,25,23,0.04)] hover:shadow-[0_18px_44px_rgba(142,117,88,0.12)] transition-all duration-500 group">
         <!-- Left Image -->
         <div class="lg:col-span-7 aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden bg-[#F3ECE2] relative">
             <a href="{{ route('blog.show', $post->slug) }}" class="block w-full h-full">
@@ -40,7 +40,7 @@
             </div>
 
             <!-- Footer Meta & CTA -->
-            <div class="pt-5 border-t border-[#EAE3D8] flex items-center justify-between">
+            <div class="pt-3 flex items-center justify-between">
                 <span class="text-[10.5px] text-[#8E877D] tracking-wider uppercase font-medium">
                     {{ $post->published_at ? $post->published_at->format('M d, Y') : 'Recent' }}
                 </span>
@@ -53,7 +53,7 @@
         </div>
     </article>
 @else
-    <article class="group flex flex-col justify-between rounded-3xl bg-[#FCFAF7] border border-[#E8E2D8] p-4 sm:p-5 hover:border-[#D5C7B2] hover:shadow-[0_16px_40px_rgba(173,149,117,0.12)] hover:-translate-y-1.5 transition-all duration-300 {{ $extraClass ?? '' }}">
+    <article class="group flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-[#FBF9F5] p-4 sm:p-5 shadow-[0_2px_16px_rgba(28,25,23,0.03)] hover:shadow-[0_14px_34px_rgba(142,117,88,0.10)] hover:-translate-y-1 transition-all duration-300 {{ $extraClass ?? '' }}">
         
         <div class="space-y-4">
             <!-- Image Container with Smooth Zoom -->
@@ -66,7 +66,7 @@
                          class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out">
                 </a>
                 @if($post->category)
-                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[9px] uppercase tracking-wider font-semibold text-[#1C1917] shadow-xs">
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[9px] uppercase tracking-wider font-semibold text-[#1C1917] shadow-xs">
                         {{ $post->category->name }}
                     </span>
                 @endif
@@ -87,7 +87,7 @@
         </div>
 
         <!-- Footer CTA Link -->
-        <div class="pt-4 mt-4 border-t border-[#EAE3D8] flex items-center justify-between">
+        <div class="pt-3 mt-2 flex items-center justify-between">
             <span class="text-[10px] text-[#8E877D] tracking-wider uppercase font-medium">
                 {{ $post->published_at ? $post->published_at->format('M d, Y') : 'Recent' }}
             </span>

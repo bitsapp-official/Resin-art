@@ -49,25 +49,25 @@
             @endif
 
             {{-- ── EDITORIAL HERO HEADER SECTION ──────────────────────────────── --}}
-            <div class="space-y-3 sm:space-y-4 max-w-4xl animate-fade-up">
-                <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.25em] sm:tracking-[0.28em] font-medium text-[#8E877D]">
-                    <span class="w-8 h-[1px] bg-[#D9D2C5] inline-block"></span>
+            <div class="space-y-1.5 sm:space-y-2 max-w-3xl animate-fade-up">
+                <div class="flex items-center space-x-2 text-[9px] uppercase tracking-[0.24em] font-medium text-[#8E877D]">
+                    <span class="w-5 h-[1px] bg-[#D9D2C5] inline-block"></span>
                     <span>{{ !empty($collection->subtitle) ? $collection->subtitle : 'CURATED SERIES' }}</span>
                 </div>
 
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl xl:text-[68px] text-[#1C1917] font-light leading-[1.1] sm:leading-[1.08] tracking-tight">
+                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[38px] text-[#1C1917] font-light leading-[1.12] tracking-tight">
                     {{ $collection->name }}
                 </h1>
 
                 @if(!empty($collection->description))
-                    <div class="text-[13.5px] sm:text-[15px] text-[#524C46] font-light leading-relaxed max-w-3xl pt-0.5">
+                    <div class="text-xs sm:text-[13.5px] text-[#524C46] font-light leading-relaxed max-w-2xl">
                         {!! $collection->description !!}
                     </div>
                 @endif
             </div>
 
             {{-- ── PRODUCTS SECTION HEADER ──────────────────────────────── --}}
-            <div class="flex items-center justify-between border-t border-[#E5DFD3]/80 pt-6 sm:pt-8">
+            <div class="flex items-center justify-between border-t border-[#E5DFD3]/80 pt-4 sm:pt-5">
                 <div class="flex items-center space-x-3 text-[9.5px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.25em] font-semibold text-[#8E877D]">
                     <span>COLLECTION PIECES</span>
                     <span class="text-[#D9D2C5]">•</span>
@@ -76,7 +76,7 @@
             </div>
 
             {{-- ── PRODUCTS GRID (MATCHING SHOP CATALOG) ──────────────────────────────── --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 sm:gap-x-8 gap-y-8 sm:gap-y-12 pt-2 pb-16">
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-x-3.5 gap-y-7 sm:gap-x-8 sm:gap-y-12 pt-2 pb-16">
                 @forelse($products as $product)
                     <x-product-card :product="$product" />
                 @empty

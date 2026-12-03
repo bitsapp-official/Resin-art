@@ -97,6 +97,9 @@ class BrandIdentityTest extends TestCase
         $expectedLogoUri = 'data:image/svg+xml;base64,' . base64_encode(file_get_contents(public_path('images/aelinajewel-logo.svg')));
         $this->assertStringContainsString('Aelina Jewel', $invoiceHtml);
         $this->assertStringContainsString($expectedLogoUri, $invoiceHtml);
+        $this->assertStringContainsString('Total Paid (INR)', $invoiceHtml);
+        $this->assertStringContainsString('Rupees One Lakh Three Thousand Only', $invoiceHtml);
+        $this->assertStringContainsString('Marine Drive', $invoiceHtml);
         $this->assertStringNotContainsString('Solitaire Fine Jewels', $invoiceHtml);
 
         $pdf = Pdf::loadHTML($invoiceHtml)->output();
@@ -143,5 +146,18 @@ class BrandIdentityTest extends TestCase
             'Aelina Jewel',
             SiteSetting::withoutGlobalScopes()->where('key', 'invoice_brand_name')->value('value')
         );
+    }
+
+    public function test_storefront_renders_custom_jewelry_scrollbar(): void
+    {
+        $response = $this->get(route('shop.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('atelier-custom-scroll', false);
+        $response->assertSee('atelier-jewelry-scrollbar', false);
+        $response->assertSee('atelier-chain-track', false);
+        $response->assertSee('atelier-diamond-thumb', false);
+        $response->assertSee('atelier-diamond-gem', false);
+        $response->assertDontSee('diamond-marquee-track', false);
     }
 }

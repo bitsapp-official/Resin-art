@@ -27,7 +27,7 @@
                     <span class="text-[10px] uppercase tracking-[0.3em] font-semibold text-[#8E877D]">
                         Aelina Jewel Atelier
                     </span>
-                    <h1 class="font-editorial text-4xl lg:text-5xl text-[#1C1917] font-light">
+                    <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[38px] text-[#1C1917] font-light">
                         Our story is being curated.
                     </h1>
                     <p class="text-sm text-[#78716C] font-light leading-relaxed max-w-md mx-auto">

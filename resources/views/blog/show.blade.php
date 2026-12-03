@@ -46,7 +46,7 @@
                     </a>
                 </div>
 
-                <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[60px] text-[#1C1917] font-light leading-[1.12] sm:leading-[1.08] tracking-tight">
+                <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[46px] text-[#1C1917] font-light leading-[1.14] sm:leading-[1.1] tracking-tight">
                     {{ $post->title }}
                 </h1>
 

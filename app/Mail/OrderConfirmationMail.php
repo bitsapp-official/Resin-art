@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Http\Controllers\OrderInvoiceController;
 use App\Models\Order;
+use App\Services\InvoiceFormattingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -28,8 +29,10 @@ class OrderConfirmationMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $taxInfo = InvoiceFormattingService::calculateOrderTaxBreakdown($this->order);
+
         return new Envelope(
-            subject: "Order Confirmation [{$this->order->order_reference}] & Tax Invoice — Aelina Jewel",
+            subject: "Order Confirmation [{$this->order->order_reference}] & {$taxInfo['doc_title']} — Aelina Jewel",
         );
     }
 

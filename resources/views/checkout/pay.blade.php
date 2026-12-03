@@ -20,7 +20,7 @@
                 <span class="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8E877D] block">
                     SECURE RAZORPAY CHECKOUT
                 </span>
-                <h1 class="font-editorial text-3xl sm:text-5xl font-light text-[#1C1917]">
+                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[38px] font-light text-[#1C1917]">
                     Complete Your Order.
                 </h1>
                 <p class="text-xs sm:text-sm text-[#78716C] font-light max-w-md mx-auto">
@@ -46,8 +46,14 @@
             </div>
 
             <div id="razorpay-status-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                Razorpay window was closed before completing payment. Click below to retry — your shopping bag is still saved.
+                Razorpay window was closed before completing payment. Click below to retry — if using an international card, please ensure online international transactions &amp; 3D Secure are enabled by your bank.
             </div>
+
+            @if($orderCurrency !== 'INR')
+                <p class="text-[11px] text-[#78716C] leading-relaxed max-w-md mx-auto">
+                    International Visa, Mastercard &amp; Amex accepted in <strong>{{ $orderCurrency }}</strong>. If your card is issued in another currency, your bank applies standard conversion at checkout.
+                </p>
+            @endif
 
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <button type="button"
@@ -124,7 +130,7 @@
                 rzp.on('payment.failed', function (response) {
                     if (banner) {
                         const desc = response?.error?.description || 'Payment failed. Please retry or use another payment method.';
-                        banner.textContent = desc;
+                        banner.textContent = desc + ' (For international cards, ensure international e-commerce & 3D Secure are enabled on your card.)';
                         banner.classList.remove('hidden');
                     }
                 });

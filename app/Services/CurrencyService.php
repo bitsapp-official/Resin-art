@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\SiteSetting;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -306,18 +307,122 @@ class CurrencyService
     }
 
     /**
-     * Set active user currency in session
+     * Set active user currency in session (marks manual selection so GeoIP won't overwrite).
      */
-    public static function setUserCurrency(string $currency): string
+    public static function setUserCurrency(string $currency, bool $manual = true): string
     {
         $currency = strtoupper(trim($currency));
         $active = self::getActiveCurrencies();
         if (array_key_exists($currency, $active)) {
             session(['user_currency' => $currency]);
+            if ($manual) {
+                session(['currency_manually_selected' => true]);
+            }
             return $currency;
         }
         session(['user_currency' => 'INR']);
         return 'INR';
+    }
+
+    /**
+     * Map any 2-letter ISO 3166-1 country code worldwide to the best active storefront currency.
+     * Supports all 200+ countries: India -> INR, GCC -> AED, UK -> GBP, Eurozone -> EUR,
+     * Canada -> CAD, Oceania -> AUD, and all other international countries -> USD.
+     */
+    public static function mapCountryCodeToCurrency(?string $countryCode): string
+    {
+        $iso = strtoupper(trim((string) $countryCode));
+        if ($iso === '' || $iso === 'IN') {
+            return 'INR';
+        }
+
+        $target = match (true) {
+            in_array($iso, ['AE', 'SA', 'QA', 'KW', 'OM', 'BH'], true) => 'AED',
+            in_array($iso, ['GB', 'UK', 'IM', 'JE', 'GG'], true) => 'GBP',
+            in_array($iso, [
+                'AT', 'BE', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE',
+                'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES',
+                'AD', 'MC', 'SM', 'VA',
+            ], true) => 'EUR',
+            $iso === 'CA' => 'CAD',
+            in_array($iso, ['AU', 'NZ'], true) => 'AUD',
+            default => 'USD',
+        };
+
+        $active = self::getActiveCurrencies();
+        if (array_key_exists($target, $active)) {
+            return $target;
+        }
+
+        return array_key_exists('USD', $active) ? 'USD' : 'INR';
+    }
+
+    /**
+     * Detect visitor's ISO country code from trusted edge CDN headers or cached public IP lookup.
+     */
+    public static function detectVisitorCountryCode(Request $request): ?string
+    {
+        if (app()->environment('local', 'testing')) {
+            $simCountry = strtoupper(trim((string) $request->query('geo_country', '')));
+            if (preg_match('/^[A-Z]{2}$/', $simCountry)) {
+                return $simCountry;
+            }
+        }
+
+        foreach (['CF-IPCountry', 'X-Vercel-IP-Country', 'CloudFront-Viewer-Country'] as $header) {
+            $val = strtoupper(trim((string) $request->header($header, '')));
+            if (preg_match('/^[A-Z]{2}$/', $val) && !in_array($val, ['XX', 'T1'], true)) {
+                return $val;
+            }
+        }
+
+        $ip = trim((string) $request->ip());
+        if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return null;
+        }
+
+        $cacheKey = 'geoip_country_' . md5($ip);
+        $cached = Cache::get($cacheKey);
+        if (is_string($cached)) {
+            return $cached === 'UNKNOWN' ? null : $cached;
+        }
+
+        $detected = null;
+        try {
+            $res = Http::timeout(1.5)->connectTimeout(1.0)->acceptJson()->get("https://api.country.is/{$ip}");
+            if ($res->successful()) {
+                $code = strtoupper(trim((string) ($res->json('country') ?? '')));
+                if (preg_match('/^[A-Z]{2}$/', $code)) {
+                    $detected = $code;
+                }
+            }
+
+            if ($detected === null) {
+                $fallback = Http::timeout(1.5)->connectTimeout(1.0)->get("https://ipapi.co/{$ip}/country/");
+                if ($fallback->successful()) {
+                    $code = strtoupper(trim($fallback->body()));
+                    if (preg_match('/^[A-Z]{2}$/', $code)) {
+                        $detected = $code;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::debug('CurrencyService GeoIP lookup skipped: ' . $e->getMessage());
+        }
+
+        Cache::put($cacheKey, $detected ?? 'UNKNOWN', $detected ? now()->addHours(24) : now()->addMinutes(15));
+
+        return $detected;
+    }
+
+    /**
+     * Resolve and store the visitor's initial storefront currency on first visit without overwriting manual switches.
+     */
+    public static function detectVisitorCurrency(Request $request): string
+    {
+        $countryCode = self::detectVisitorCountryCode($request);
+
+        return self::mapCountryCodeToCurrency($countryCode);
     }
 
     /**

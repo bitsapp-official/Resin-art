@@ -70,6 +70,12 @@ class CartController extends Controller
         if (!empty($product->metal_colors) && empty($options['metal_color'])) {
             $options['metal_color'] = $product->metal_colors[0];
         }
+        if (empty($options['size'])) {
+            $defaultSize = \App\Services\InvoiceFormattingService::resolveDefaultProductSize($product);
+            if ($defaultSize !== null) {
+                $options['size'] = $defaultSize;
+            }
+        }
 
         // AUTHORITATIVE PRICING CALCULATION (SECURITY ENFORCED):
         // Derive exact bullion/variant price strictly server-side using BullionPricingService
@@ -181,6 +187,12 @@ class CartController extends Controller
         }
         if (!empty($product->metal_colors) && empty($options['metal_color'])) {
             $options['metal_color'] = $product->metal_colors[0];
+        }
+        if (empty($options['size'])) {
+            $defaultSize = \App\Services\InvoiceFormattingService::resolveDefaultProductSize($product);
+            if ($defaultSize !== null) {
+                $options['size'] = $defaultSize;
+            }
         }
 
         // SECURITY: Authoritative server-side price resolution

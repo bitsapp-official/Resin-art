@@ -27,7 +27,7 @@ class LegalPolicyTest extends TestCase
         $response->assertSee('100% Free Worldwide Insured Shipping');
         $response->assertSee('Bespoke Made-to-Order Production Timeline');
         $response->assertSee('100% Door-to-Door Transit Insurance');
-        $response->assertSee('Mandatory Adult Signature & OTP Verification', false);
+        $response->assertSee('Mandatory Signature &amp; Package Inspection', false);
     }
 
     public function test_return_policy_page_loads_and_has_strict_made_to_order_no_exchange_policy(): void
@@ -42,7 +42,7 @@ class LegalPolicyTest extends TestCase
         $response->assertSee('pure sell-only model');
         $response->assertSee('3 Hours');
         $response->assertSee('Mandatory Unboxing Video Requirement');
-        $response->assertSee('Lifetime Authenticity & BIS Hallmarking Guarantee', false);
+        $response->assertSee('Lifetime Authenticity &amp; BIS Hallmarking Guarantee', false);
     }
 
     public function test_privacy_and_terms_pages_load_successfully(): void
@@ -50,7 +50,8 @@ class LegalPolicyTest extends TestCase
         $resPrivacy = $this->get(route('legal.privacy'));
         $resPrivacy->assertStatus(200);
         $resPrivacy->assertSee('Privacy &amp; Client Confidentiality', false);
-        $resPrivacy->assertSee('Bank-Grade Transaction Security');
+        $resPrivacy->assertSee('Bank-Grade Transaction Security (Razorpay Payments)');
+        $resPrivacy->assertDontSee('PAN Card');
 
         $resTerms = $this->get(route('legal.terms'));
         $resTerms->assertStatus(200);

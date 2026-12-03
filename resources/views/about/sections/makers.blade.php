@@ -8,7 +8,7 @@
                 <span class="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8E877D]">
                     THE ARTISANS
                 </span>
-                <h2 class="font-editorial text-2xl sm:text-4xl lg:text-[54px] text-[#1C1917] font-light leading-[1.1] sm:leading-[1.08]">
+                <h2 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light leading-[1.15]">
                     The hands.
                 </h2>
             </div>

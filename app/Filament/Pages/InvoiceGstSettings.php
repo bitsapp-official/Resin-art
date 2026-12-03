@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
@@ -41,9 +42,14 @@ class InvoiceGstSettings extends Page implements HasForms
     public ?string $invoice_phone = null;
     public ?string $invoice_website = null;
     public ?string $invoice_gstin = null;
+    public ?string $invoice_state = null;
+    public ?string $invoice_hsn_code = null;
+    public ?string $invoice_lut_arn = null;
     public ?string $invoice_tax_rate = null;
     public ?string $invoice_tax_label = null;
     public ?bool $invoice_show_tax = true;
+    public $invoice_signature_image = null;
+    public ?string $invoice_signatory_name = null;
     public ?string $invoice_footer_note = null;
     public ?string $invoice_authenticity_note = null;
 
@@ -52,14 +58,19 @@ class InvoiceGstSettings extends Page implements HasForms
         $this->form->fill([
             'invoice_brand_name'        => SiteSetting::get('invoice_brand_name', 'Aelina Jewel'),
             'invoice_brand_tagline'     => SiteSetting::get('invoice_brand_tagline', 'Luxury That Lasts Forever · Certified Fine Jewellery'),
-            'invoice_address'           => SiteSetting::get('invoice_address', 'Flagship Showroom, Delhi, India'),
+            'invoice_address'           => SiteSetting::get('invoice_address', 'Flagship Atelier, Surat, Gujarat, India'),
             'invoice_email'             => SiteSetting::get('invoice_email', 'care@aelinajewel.com'),
             'invoice_phone'             => SiteSetting::get('invoice_phone', '+91 98201 45678'),
             'invoice_website'           => SiteSetting::get('invoice_website', 'www.aelinajewel.com'),
             'invoice_gstin'             => SiteSetting::get('invoice_gstin', ''),
+            'invoice_state'             => SiteSetting::get('invoice_state', 'Gujarat'),
+            'invoice_hsn_code'          => SiteSetting::get('invoice_hsn_code', '7113'),
+            'invoice_lut_arn'           => SiteSetting::get('invoice_lut_arn', ''),
             'invoice_tax_rate'          => SiteSetting::get('invoice_tax_rate', '3'),
             'invoice_tax_label'         => SiteSetting::get('invoice_tax_label', 'GST (3% Jewellery)'),
             'invoice_show_tax'          => (bool) SiteSetting::get('invoice_show_tax', '1'),
+            'invoice_signature_image'   => SiteSetting::get('invoice_signature_image', '') ?: null,
+            'invoice_signatory_name'    => SiteSetting::get('invoice_signatory_name', ''),
             'invoice_footer_note'       => SiteSetting::get('invoice_footer_note', 'Thank you for choosing Aelina Jewel. Every diamond is certified and BIS hallmarked.'),
             'invoice_authenticity_note' => SiteSetting::get('invoice_authenticity_note', 'Accompanied by an official laboratory diamond certification & BIS Hallmarking guarantee.'),
         ]);
@@ -102,45 +113,80 @@ class InvoiceGstSettings extends Page implements HasForms
                                     ->label('Atelier Registered Address')
                                     ->rows(2)
                                     ->required()
-                                    ->placeholder('e.g. Flagship Showroom, Delhi, India')
+                                    ->placeholder('e.g. Flagship Atelier, Surat, Gujarat, India')
                                     ->columnSpan(2),
                             ]),
                     ]),
 
-                Section::make('GST & Taxation Settings')
-                    ->description('Set your GSTIN / Tax ID and the default GST tax rate applied during checkout and printed on invoices.')
+                Section::make('GST, Domestic Split & International Export Settings')
+                    ->description('Domestic India deliveries automatically split 3% GST into CGST (1.5%) + SGST (1.5%) within your state, or IGST (3%) outside your state. International deliveries automatically generate 0% Zero-Rated Export Invoices.')
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 TextInput::make('invoice_gstin')
-                                    ->label('GSTIN / Tax Registration Number (Optional)')
-                                    ->helperText('Leave empty if not registered for GST yet. If filled, will be displayed on all Tax Invoices.')
-                                    ->placeholder('e.g. 27AABCM8291F1ZQ'),
+                                    ->label('GSTIN Registration Number (Optional)')
+                                    ->helperText('Leave empty if not GST-registered yet. When filled, appears on all invoices.')
+                                    ->placeholder('e.g. 24AABCA1234F1ZQ'),
+
+                                TextInput::make('invoice_state')
+                                    ->label('Dispatch / Seller State (India)')
+                                    ->helperText('Used to determine Intra-State (CGST + SGST) vs Inter-State (IGST) on Indian orders.')
+                                    ->placeholder('e.g. Gujarat, Maharashtra, Delhi'),
 
                                 TextInput::make('invoice_tax_rate')
-                                    ->label('Default GST Tax Rate (%)')
+                                    ->label('Domestic Jewellery GST Rate (%)')
                                     ->numeric()
                                     ->suffix('%')
-                                    ->default('5')
+                                    ->default('3')
                                     ->required()
-                                    ->helperText('Tax percentage calculated on cart subtotal at checkout (e.g. 0, 5, 12, 18).'),
+                                    ->helperText('Applied inclusively on Indian orders (standard Indian gold/diamond GST is 3%). International orders are billed at 0% Zero-Rated Export.'),
+
+                                TextInput::make('invoice_hsn_code')
+                                    ->label('HSN Code (Jewellery)')
+                                    ->default('7113')
+                                    ->placeholder('7113')
+                                    ->helperText('Standard HSN code for gold & diamond jewellery articles is 7113.'),
+
+                                TextInput::make('invoice_lut_arn')
+                                    ->label('Export LUT ARN Number (Optional)')
+                                    ->placeholder('e.g. AD0704260123456')
+                                    ->helperText('Optional Letter of Undertaking (LUT) ARN printed on Zero-Rated Export Invoices for international shipments.'),
 
                                 TextInput::make('invoice_tax_label')
-                                    ->label('Tax Display Label')
-                                    ->default('Estimated Taxes (GST 5%)')
-                                    ->placeholder('e.g. Estimated Taxes (GST 5%)')
-                                    ->columnSpan(2),
+                                    ->label('Default Domestic Tax Label')
+                                    ->default('GST (3% Jewellery)')
+                                    ->placeholder('e.g. GST (3% Jewellery)'),
 
                                 Toggle::make('invoice_show_tax')
                                     ->label('Enable Tax Calculation & Display on Invoices')
                                     ->default(true)
-                                    ->helperText('Toggle whether tax row is calculated and displayed on checkout and invoices.')
+                                    ->helperText('Toggle whether tax breakdown rows appear on domestic invoices.')
                                     ->columnSpan(2),
                             ]),
                     ]),
 
-                Section::make('Invoice Footer & Authenticity Disclaimer')
+                Section::make('Authorised Signatory, Signature Image & Footer')
+                    ->description('Upload an optional Authorised Signatory signature scan (transparent PNG recommended) to print automatically on all customer and admin invoices.')
                     ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                FileUpload::make('invoice_signature_image')
+                                    ->label('Authorised Signatory Signature Image (Optional)')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/jpg'])
+                                    ->maxSize(2048)
+                                    ->disk('public')
+                                    ->directory('invoice-signatures')
+                                    ->helperText('Recommended: transparent PNG (~300x100 px). Displayed above "For Aelina Jewel". Leave empty for electronic-only text.')
+                                    ->columnSpan(2),
+
+                                TextInput::make('invoice_signatory_name')
+                                    ->label('Signatory Designation / Name (Optional)')
+                                    ->placeholder('e.g. Proprietor / Authorised Signatory')
+                                    ->helperText('Printed below the signature/company name (defaults to Authorised Signatory).')
+                                    ->columnSpan(2),
+                            ]),
+
                         Textarea::make('invoice_authenticity_note')
                             ->label('Authenticity Box Note')
                             ->rows(2)
@@ -175,9 +221,20 @@ class InvoiceGstSettings extends Page implements HasForms
         SiteSetting::set('invoice_phone', $data['invoice_phone'], 'invoice', 'Contact Phone');
         SiteSetting::set('invoice_website', $data['invoice_website'], 'invoice', 'Website URL');
         SiteSetting::set('invoice_gstin', trim($data['invoice_gstin'] ?? ''), 'invoice', 'GSTIN Number');
-        SiteSetting::set('invoice_tax_rate', $data['invoice_tax_rate'] ?? '5', 'invoice', 'GST Tax Rate %');
-        SiteSetting::set('invoice_tax_label', $data['invoice_tax_label'] ?? 'Estimated Taxes (GST 5%)', 'invoice', 'Tax Display Label');
+        SiteSetting::set('invoice_state', trim($data['invoice_state'] ?? ''), 'invoice', 'Dispatch State (Origin)');
+        SiteSetting::set('invoice_hsn_code', trim($data['invoice_hsn_code'] ?? '7113'), 'invoice', 'Fine Jewellery HSN Code');
+        SiteSetting::set('invoice_lut_arn', trim($data['invoice_lut_arn'] ?? ''), 'invoice', 'Export LUT ARN (Optional)');
+        SiteSetting::set('invoice_tax_rate', $data['invoice_tax_rate'] ?? '3', 'invoice', 'GST Tax Rate %');
+        SiteSetting::set('invoice_tax_label', $data['invoice_tax_label'] ?? 'GST (3% Jewellery)', 'invoice', 'Tax Display Label');
         SiteSetting::set('invoice_show_tax', $data['invoice_show_tax'] ? '1' : '0', 'invoice', 'Enable Tax');
+
+        $signatureImage = $data['invoice_signature_image'] ?? '';
+        if (is_array($signatureImage)) {
+            $signatureImage = reset($signatureImage) ?: '';
+        }
+        SiteSetting::set('invoice_signature_image', trim((string) $signatureImage), 'invoice', 'Authorised Signature Image');
+        SiteSetting::set('invoice_signatory_name', trim((string) ($data['invoice_signatory_name'] ?? '')), 'invoice', 'Signatory Designation');
+
         SiteSetting::set('invoice_footer_note', $data['invoice_footer_note'], 'invoice', 'Footer Note');
         SiteSetting::set('invoice_authenticity_note', $data['invoice_authenticity_note'], 'invoice', 'Authenticity Note');
 

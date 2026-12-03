@@ -1,15 +1,15 @@
 <x-app-layout :title="($title ?? 'Customer Account') . ' — Aelina Jewel'">
     <div class="max-w-[1360px] mx-auto w-full min-w-0 px-3.5 sm:px-6 lg:px-12 pt-2 sm:pt-4 pb-12 sm:pb-16">
         
-        <!-- Dynamic Header (Lovable Design) -->
-        <div class="space-y-1.5 sm:space-y-2 mb-6 sm:mb-10 min-w-0">
-            <div class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] sm:tracking-[0.25em] font-medium text-[#8E877D] truncate">
+        <!-- Compact Account Header -->
+        <div class="space-y-1 mb-5 sm:mb-7 min-w-0">
+            <div class="text-[9px] sm:text-[9.5px] uppercase tracking-[0.22em] font-medium text-[#8E877D] truncate">
                 MY ACCOUNT — {{ strtoupper(explode(' ', Auth::user()->name)[0] ?? 'CUSTOMER') }}
             </div>
-            <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light leading-[1.08] tracking-tight">
+            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light leading-[1.12] tracking-tight">
                 {{ $headerTitle }}<em class="italic font-normal">{{ $headerItalic }}</em>
             </h1>
-            <p class="text-xs sm:text-[13.5px] text-[#78716C] font-light break-words">
+            <p class="text-xs sm:text-[13px] text-[#78716C] font-light break-words">
                 @if($headerSubtitle)
                     {!! $headerSubtitle !!}
                 @else

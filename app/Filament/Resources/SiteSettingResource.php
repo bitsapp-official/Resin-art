@@ -82,6 +82,12 @@ class SiteSettingResource extends Resource
                 ->where('key', 'not like', 'invoice_%')
                 ->where('key', 'not like', 'home_%')
                 ->where('key', 'not like', 'contact_%')
+                ->where('key', 'not like', 'currency_%')
+                ->where('key', 'not like', 'dynamic_currencies_%')
+                ->where('key', 'not like', 'gold_%')
+                ->where('key', 'not like', 'silver_%')
+                ->where('key', 'not like', 'diamond_%')
+                ->where('key', '!=', 'test_key')
             )
             ->columns([
                 Tables\Columns\TextColumn::make('group')

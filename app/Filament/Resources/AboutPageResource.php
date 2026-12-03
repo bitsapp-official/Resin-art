@@ -73,21 +73,6 @@ class AboutPageResource extends Resource
                                             ->columnSpanFull(),
                                     ])->columns(2),
 
-                                Forms\Components\Section::make('Founder Quote Block')
-                                    ->description('Editorial quote overlay card rendered on top of the hero atelier image.')
-                                    ->schema([
-                                        Forms\Components\Textarea::make('founder_quote')
-                                            ->label('Founder Quote Text')
-                                            ->placeholder('"We pour slowly. That is really the whole philosophy."')
-                                            ->rows(2)
-                                            ->columnSpanFull(),
-
-                                        Forms\Components\TextInput::make('founder_name')
-                                            ->label('Founder Citation / Name')
-                                            ->placeholder('— ELÈNE MARCHAND, FOUNDER')
-                                            ->columnSpanFull(),
-                                    ]),
-
                                 Forms\Components\Section::make('Our Story & Sustainable Craft')
                                     ->description('Deep brand narrative, wood selection, pigment tinting, and sustainable craft details.')
                                     ->schema([

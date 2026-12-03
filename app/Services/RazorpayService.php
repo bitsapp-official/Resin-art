@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Order;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -157,6 +158,38 @@ class RazorpayService
         $expected = hash_hmac('sha256', $rawPayload, $secret);
 
         return hash_equals($expected, trim($signature));
+    }
+
+    /**
+     * Strictly verify captured/authorized Razorpay payment currency, order ID, and subunit amount against our order.
+     * Prevents underpayment, currency-swap, or cross-order replay attacks.
+     */
+    public function verifyCapturedAmountAndCurrency(array $paymentPayload, Order $order): ?string
+    {
+        if (!empty($paymentPayload['order_id']) && !empty($order->payment_reference) && str_starts_with($order->payment_reference, 'order_') && $paymentPayload['order_id'] !== $order->payment_reference) {
+            return 'Payment order reference mismatch.';
+        }
+
+        $forceInr = (bool) config('services.razorpay.force_inr', false);
+        $expectedCurrency = $forceInr ? 'INR' : strtoupper($order->currency ?: 'INR');
+        $expectedMajor = (float) ($forceInr ? ($order->inr_grand_total ?: $order->grand_total) : $order->grand_total);
+        $expectedSubunits = (int) round($expectedMajor * 100);
+
+        if (isset($paymentPayload['currency'])) {
+            $paidCurrency = strtoupper(trim((string) $paymentPayload['currency']));
+            if ($paidCurrency !== '' && $paidCurrency !== $expectedCurrency) {
+                return "Payment currency mismatch (expected {$expectedCurrency}, received {$paidCurrency}).";
+            }
+        }
+
+        if (isset($paymentPayload['amount']) && $expectedSubunits > 0) {
+            $paidSubunits = (int) $paymentPayload['amount'];
+            if ($paidSubunits < $expectedSubunits) {
+                return 'Paid amount is lower than the authoritative order total.';
+            }
+        }
+
+        return null;
     }
 
     private function client()

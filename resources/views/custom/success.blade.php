@@ -19,7 +19,7 @@
                     <span class="w-4 sm:w-6 h-[1px] bg-[#D9D2C5]"></span>
                 </div>
 
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light leading-[1.08] tracking-tight mb-3 sm:mb-4">
+                <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[44px] text-[#1C1917] font-light leading-[1.1] tracking-tight mb-3">
                     Thank you.
                 </h1>
 

@@ -8,7 +8,7 @@
                     <span class="w-6 h-[1px] bg-[#8E877D] inline-block"></span>
                     <span>WELCOME BACK</span>
                 </div>
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl xl:text-[72px] text-[#1C1917] font-light leading-[1.08] sm:leading-[1.05] tracking-tight">
+                <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[48px] text-[#1C1917] font-light leading-[1.1] tracking-tight">
                     Sign <em class="italic font-normal">in.</em>
                 </h1>
                 <p class="text-[13.5px] sm:text-[14px] text-[#78716C] font-light leading-relaxed max-w-[380px] pt-1">
@@ -49,8 +49,7 @@
 
                         <div class="space-y-1.5">
                             <label class="block text-[9px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">PASSWORD</label>
-                            <input type="password" name="password" required 
-                                   class="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAF8F5] border border-[#DFD9CE] rounded-xl sm:rounded-[1.125rem] text-xs text-[#1C1917] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                            <x-password-input name="password" required autocomplete="current-password" />
                         </div>
 
                         <div class="flex items-center space-x-2.5 pt-1 font-normal text-xs text-[#78716C] tracking-normal">

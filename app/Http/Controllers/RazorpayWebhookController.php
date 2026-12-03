@@ -72,6 +72,15 @@ class RazorpayWebhookController extends Controller
                 $order = $this->resolveOrder($orderReference, $rzpOrderId);
 
                 if ($order && $rzpPaymentId) {
+                    if ($mismatch = $razorpay->verifyCapturedAmountAndCurrency($paymentEntity, $order)) {
+                        Log::warning("Razorpay webhook payment rejected for {$order->order_reference}: {$mismatch}", [
+                            'event_id' => $eventId,
+                            'amount'   => $paymentEntity['amount'] ?? null,
+                            'currency' => $paymentEntity['currency'] ?? null,
+                        ]);
+                        break;
+                    }
+
                     OrderFulfillmentService::fulfill($order, $rzpPaymentId, $paymentEntity);
                     Log::info("Razorpay webhook fulfilled order: {$order->order_reference}");
                 } else {

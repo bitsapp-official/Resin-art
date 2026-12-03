@@ -287,6 +287,58 @@
         :is(.dark) .order-grand-total-val {
             color: #FBBF24;
         }
+        .dispatch-risk-card {
+            margin-top: 12px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            border: 1px solid #E5E7EB;
+            background: #F9FAFB;
+        }
+        .dispatch-risk-card.is-elevated {
+            border-color: #FCD34D;
+            background: #FFFBEB;
+        }
+        .dispatch-risk-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        .dispatch-risk-card.is-elevated .dispatch-risk-title {
+            color: #92400E;
+        }
+        .dispatch-risk-list {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 12px;
+            color: #4B5563;
+            line-height: 1.55;
+        }
+        .dispatch-risk-card.is-elevated .dispatch-risk-list {
+            color: #78350F;
+        }
+        :is(.dark) .dispatch-risk-card {
+            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        :is(.dark) .dispatch-risk-card.is-elevated {
+            border-color: rgba(245, 158, 11, 0.35);
+            background: rgba(245, 158, 11, 0.08);
+        }
+        :is(.dark) .dispatch-risk-title {
+            color: #E5E7EB;
+        }
+        :is(.dark) .dispatch-risk-card.is-elevated .dispatch-risk-title {
+            color: #FBBF24;
+        }
+        :is(.dark) .dispatch-risk-list {
+            color: #D1D5DB;
+        }
+        :is(.dark) .dispatch-risk-card.is-elevated .dispatch-risk-list {
+            color: #FDE68A;
+        }
     </style>
 
     <table class="order-preview-table">
@@ -304,7 +356,8 @@
                     $options = is_array($item->options) ? $item->options : (json_decode($item->options, true) ?: []);
                     $color = $options['metal_color'] ?? ($options['color'] ?? ($item->product_snapshot['metal_color'] ?? null));
                     $purity = $options['gold_purity'] ?? ($options['purity'] ?? ($item->product_snapshot['gold_purity'] ?? null));
-                    $size = $options['size'] ?? ($item->product_snapshot['size'] ?? null);
+                    $size = $options['size'] ?? ($item->product_snapshot['size'] ?? \App\Services\InvoiceFormattingService::resolveDefaultProductSize($item->product));
+                    $sizeLabelText = $item->product?->size_label ?: 'Size';
                     $diamondCarat = $options['diamond_carat'] ?? ($options['carat'] ?? ($item->product_snapshot['diamond_carat'] ?? (!empty($item->product?->diamond_carat_options) ? $item->product->diamond_carat_options[0] : ($item->product?->diamond_carat_weight > 0 ? $item->product->diamond_carat_weight . ' ct' : ($item->product?->diamond_carat ?? null)))));
                     $diamondClarity = $options['diamond_clarity'] ?? ($options['clarity'] ?? ($item->product_snapshot['diamond_clarity'] ?? null));
                     if (!$diamondClarity && $diamondCarat && $item->product) {
@@ -397,7 +450,7 @@
 
                                     @if($size)
                                         <div class="order-spec-chip">
-                                            <span class="order-spec-label">Size:</span>
+                                            <span class="order-spec-label">{{ $sizeLabelText }}:</span>
                                             <span class="order-spec-val">{{ $size }}</span>
                                         </div>
                                     @endif
@@ -465,18 +518,53 @@
                 </td>
             </tr>
             @php
-                $itemTax = (float)$order->tax;
-                if ($itemTax >= (float)$order->grand_total || $itemTax <= 0) {
-                    $itemTax = round((float)$order->grand_total - ((float)$order->grand_total / 1.03), 2);
-                }
+                $previewTaxInfo = \App\Services\InvoiceFormattingService::calculateOrderTaxBreakdown($order);
             @endphp
-            @if($itemTax > 0)
+            @if($previewTaxInfo['is_domestic'])
+                @if($previewTaxInfo['gst_mode'] === 'CGST_SGST')
+                    <tr>
+                        <td colspan="3" style="text-align: right;" class="order-foot-label">
+                            CGST ({{ $previewTaxInfo['half_rate_label'] }}%) + SGST ({{ $previewTaxInfo['half_rate_label'] }}% Included):
+                        </td>
+                        <td style="text-align: right; padding-right: 20px;" class="order-foot-val">
+                            {{ $order->currency_symbol ?: '₹' }} {{ number_format($previewTaxInfo['tax_total'], 2) }}
+                        </td>
+                    </tr>
+                @elseif($previewTaxInfo['gst_mode'] === 'CGST_UTGST')
+                    <tr>
+                        <td colspan="3" style="text-align: right;" class="order-foot-label">
+                            CGST ({{ $previewTaxInfo['half_rate_label'] }}%) + UTGST ({{ $previewTaxInfo['half_rate_label'] }}% Included):
+                        </td>
+                        <td style="text-align: right; padding-right: 20px;" class="order-foot-val">
+                            {{ $order->currency_symbol ?: '₹' }} {{ number_format($previewTaxInfo['tax_total'], 2) }}
+                        </td>
+                    </tr>
+                @elseif($previewTaxInfo['gst_mode'] === 'IGST')
+                    <tr>
+                        <td colspan="3" style="text-align: right;" class="order-foot-label">
+                            IGST ({{ $previewTaxInfo['rate_label'] }}% Included):
+                        </td>
+                        <td style="text-align: right; padding-right: 20px;" class="order-foot-val">
+                            {{ $order->currency_symbol ?: '₹' }} {{ number_format($previewTaxInfo['tax_total'], 2) }}
+                        </td>
+                    </tr>
+                @elseif($previewTaxInfo['tax_total'] > 0)
+                    <tr>
+                        <td colspan="3" style="text-align: right;" class="order-foot-label">
+                            GST ({{ $previewTaxInfo['rate_label'] }}% Included):
+                        </td>
+                        <td style="text-align: right; padding-right: 20px;" class="order-foot-val">
+                            {{ $order->currency_symbol ?: '₹' }} {{ number_format($previewTaxInfo['tax_total'], 2) }}
+                        </td>
+                    </tr>
+                @endif
+            @else
                 <tr>
                     <td colspan="3" style="text-align: right;" class="order-foot-label">
-                        GST (3% Included):
+                        {{ $previewTaxInfo['lut_arn'] !== '' ? 'Export IGST (0% LUT):' : 'Export GST (Zero-Rated):' }}
                     </td>
                     <td style="text-align: right; padding-right: 20px;" class="order-foot-val">
-                        {{ $order->currency_symbol ?: '₹' }} {{ number_format($itemTax, 2) }}
+                        {{ $order->currency_symbol ?: '₹' }} 0.00
                     </td>
                 </tr>
             @endif
@@ -508,4 +596,20 @@
         </tfoot>
     </table>
 </div>
+
+@php
+    $dispatchRisk = \App\Services\InvoiceFormattingService::assessOrderDispatchRisk($order);
+@endphp
+@if($dispatchRisk)
+    <div class="dispatch-risk-card {{ $dispatchRisk['level'] === 'elevated' ? 'is-elevated' : '' }}">
+        <div class="dispatch-risk-title">
+            {{ $dispatchRisk['title'] }}
+        </div>
+        <ul class="dispatch-risk-list">
+            @foreach($dispatchRisk['checks'] as $checkLine)
+                <li>{{ $checkLine }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 @endif

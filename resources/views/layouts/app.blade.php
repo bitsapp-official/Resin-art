@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="overflow-x-clip">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="overflow-x-clip atelier-custom-scroll">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -68,7 +68,7 @@
         <x-navbar />
 
         <!-- Main Body Content -->
-        <main class="flex-grow w-full max-w-full {{ request()->is('/') ? '' : 'pt-16 sm:pt-20' }}">
+        <main class="flex-grow w-full max-w-full {{ request()->is('/') ? '' : 'pt-24 sm:pt-28' }}">
             {{ $slot }}
         </main>
 
@@ -386,6 +386,9 @@
         });
     </script>
 
+    {{-- Interactive 18KT Gold Chain & Sliding Solitaire Diamond Scrollbar --}}
+    <x-scroll-diamond />
+
     {{-- Floating WhatsApp Quick Contact Button --}}
     @php
         $floatingWaPhone = preg_replace('/[^0-9]/', '', \App\Models\SiteSetting::get('contact_whatsapp') ?: \App\Models\SiteSetting::get('contact_phone', '919876543210'));
@@ -397,7 +400,7 @@
        rel="noopener noreferrer"
        aria-label="Chat on WhatsApp"
        id="floating-whatsapp-btn"
-       class="fixed bottom-6 right-6 z-[9990] w-13 h-13 sm:w-14 sm:h-14 bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-full flex items-center justify-center shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 group cursor-pointer"
+       class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 lg:right-12 z-[9990] w-12 h-12 sm:w-14 sm:h-14 bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-full flex items-center justify-center shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 group cursor-pointer"
        title="Chat with us on WhatsApp">
         <span class="absolute -top-9 right-0 bg-[#1C1917] text-white text-[11px] font-medium py-1 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap shadow-md">
             Chat on WhatsApp

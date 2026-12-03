@@ -8,7 +8,7 @@
                     <span class="w-6 h-[1px] bg-[#8E877D] inline-block"></span>
                     <span>NEW HERE</span>
                 </div>
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl xl:text-[72px] text-[#1C1917] font-light leading-[1.08] sm:leading-[1.05] tracking-tight">
+                <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[48px] text-[#1C1917] font-light leading-[1.1] tracking-tight">
                     Create an <em class="italic font-normal">account.</em>
                 </h1>
                 <p class="text-[13.5px] sm:text-[14px] text-[#78716C] font-light leading-relaxed max-w-[380px] pt-1">
@@ -47,8 +47,7 @@
 
                         <div class="space-y-1.5">
                             <label class="block text-[9px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">PASSWORD</label>
-                            <input type="password" name="password" required 
-                                   class="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAF8F5] border {{ $errors->has('password') ? 'border-red-400 focus:border-red-500' : 'border-[#DFD9CE] hover:border-[#BCB5A8] focus:border-[#1C1917]' }} rounded-xl sm:rounded-[1.125rem] text-xs text-[#1C1917] focus:outline-none focus:ring-0 transition-all duration-300">
+                            <x-password-input name="password" required autocomplete="new-password" :has-error="$errors->has('password')" />
                             @if($errors->has('password'))
                                 @foreach($errors->get('password') as $err)
                                     @if(!str_contains(strtolower($err), 'confirmation'))
@@ -60,8 +59,8 @@
 
                         <div class="space-y-1.5">
                             <label class="block text-[9px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">CONFIRM PASSWORD</label>
-                            <input type="password" name="password_confirmation" required 
-                                   class="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAF8F5] border {{ ($errors->has('password_confirmation') || ($errors->has('password') && str_contains(strtolower($errors->first('password')), 'confirmation'))) ? 'border-red-400 focus:border-red-500' : 'border-[#DFD9CE] hover:border-[#BCB5A8] focus:border-[#1C1917]' }} rounded-xl sm:rounded-[1.125rem] text-xs text-[#1C1917] focus:outline-none focus:ring-0 transition-all duration-300">
+                            @php $confirmError = $errors->has('password_confirmation') || ($errors->has('password') && str_contains(strtolower($errors->first('password')), 'confirmation')); @endphp
+                            <x-password-input name="password_confirmation" required autocomplete="new-password" :has-error="$confirmError" />
                             @if($errors->has('password_confirmation'))
                                 <p class="text-[11px] text-red-600 font-medium tracking-normal normal-case pl-1">{{ $errors->first('password_confirmation') }}</p>
                             @elseif($errors->has('password') && str_contains(strtolower($errors->first('password')), 'confirmation'))

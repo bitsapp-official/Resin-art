@@ -581,6 +581,89 @@ class Product extends Model
         return $primary;
     }
 
+    /**
+     * Normalize shorthand or slug metal tone names (e.g. "white", "rose-gold") to canonical labels.
+     */
+    public static function normalizeMetalColor(?string $rawColor): ?string
+    {
+        if ($rawColor === null) {
+            return null;
+        }
+
+        $trimmed = trim($rawColor);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $key = strtolower(str_replace(['_', '-'], ' ', preg_replace('/\s+/', ' ', $trimmed)));
+
+        return match ($key) {
+            'yellow', 'yellow gold' => 'Yellow Gold',
+            'white', 'white gold' => 'White Gold',
+            'rose', 'rose gold' => 'Rose Gold',
+            default => $trimmed,
+        };
+    }
+
+    /**
+     * Resolve which metal color should be selected by default for this product,
+     * prioritizing an active filter/requested color when supported by the product.
+     */
+    public function resolveSelectedColor(?string $requestedColor = null): string
+    {
+        $cardColors = $this->metal_colors ?? [];
+        $cardColorImages = $this->color_images ?: [];
+        $fallback = !empty($cardColors) ? $cardColors[0] : 'Yellow Gold';
+
+        $normalizedRequest = self::normalizeMetalColor($requestedColor);
+        if (!$normalizedRequest) {
+            return $fallback;
+        }
+
+        foreach ($cardColors as $color) {
+            $normalizedCandidate = self::normalizeMetalColor((string) $color);
+            if (strcasecmp((string) $color, $normalizedRequest) === 0
+                || ($normalizedCandidate && strcasecmp($normalizedCandidate, $normalizedRequest) === 0)) {
+                return (string) $color;
+            }
+        }
+
+        foreach (array_keys($cardColorImages) as $colorKey) {
+            $normalizedKey = self::normalizeMetalColor((string) $colorKey);
+            if (strcasecmp((string) $colorKey, $normalizedRequest) === 0
+                || ($normalizedKey && strcasecmp($normalizedKey, $normalizedRequest) === 0)) {
+                return (string) $colorKey;
+            }
+        }
+
+        return $fallback;
+    }
+
+    /**
+     * Resolve the thumbnail image URL for a given metal color with fallback to primary image.
+     */
+    public function imageForColor(?string $color): ?string
+    {
+        $cardColorImages = $this->color_images ?: [];
+        $normalizedTarget = self::normalizeMetalColor($color);
+
+        if ($normalizedTarget && !empty($cardColorImages)) {
+            if (!empty($cardColorImages[$normalizedTarget])) {
+                return $cardColorImages[$normalizedTarget];
+            }
+
+            foreach ($cardColorImages as $key => $url) {
+                $normalizedKey = self::normalizeMetalColor((string) $key);
+                if ($url && (strcasecmp((string) $key, $normalizedTarget) === 0
+                    || ($normalizedKey && strcasecmp($normalizedKey, $normalizedTarget) === 0))) {
+                    return $url;
+                }
+            }
+        }
+
+        return $this->primary_image_url ?: ($this->images[0] ?? null);
+    }
+
     public function getSizeLabelAttribute(): string
     {
         $attrs = $this->jewellery_attributes;

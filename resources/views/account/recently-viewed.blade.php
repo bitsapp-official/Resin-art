@@ -17,7 +17,7 @@
                                     <span class="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-[0.18em] text-[#1C1917]">
                                         {{ $p->badge_text }}
                                     </span>
-
+                                @endif
 
                                 @php
                                     $cardImg = $p->primary_image_url ?: ($p->images[0] ?? null);

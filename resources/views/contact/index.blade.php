@@ -8,18 +8,18 @@
 
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 w-full min-w-0">
 
-            <!-- Hero Section (Preceding line + CORRESPONDENCE, Editorial Title & Subtitle) -->
-            <div class="max-w-3xl mb-6 sm:mb-8 lg:mb-10 space-y-2.5 sm:space-y-3 animate-fade-up min-w-0">
-                <div class="flex items-center space-x-3 text-[10px] uppercase tracking-[0.25em] font-medium text-[#8E877D]">
-                    <span class="w-8 h-[1px] bg-[#D9D2C5] inline-block"></span>
+            <!-- Refined Editorial Header Section -->
+            <div class="max-w-3xl mb-5 sm:mb-7 space-y-1.5 sm:space-y-2 animate-fade-up min-w-0">
+                <div class="flex items-center space-x-2.5 text-[9.5px] uppercase tracking-[0.25em] font-medium text-[#8E877D]">
+                    <span class="w-6 h-[1px] bg-[#D9D2C5] inline-block"></span>
                     <span>{{ $contactContent->hero_badge }}</span>
                 </div>
 
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-[72px] text-[#1C1917] font-light leading-[1.08] tracking-tight">
+                <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[44px] text-[#1C1917] font-light leading-[1.12] tracking-tight">
                     {!! $contactContent->hero_title !!}
                 </h1>
 
-                <p class="text-xs sm:text-[15px] md:text-base text-[#78716C] font-light leading-relaxed max-w-xl pt-1">
+                <p class="text-xs sm:text-[14px] text-[#78716C] font-light leading-relaxed max-w-xl">
                     {{ $contactContent->hero_subtitle }}
                 </p>
             </div>

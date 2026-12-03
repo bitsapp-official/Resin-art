@@ -2,14 +2,14 @@
     <div class="min-h-[70vh] pt-2 sm:pt-4 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 max-w-[1060px] mx-auto w-full min-w-0 space-y-6 sm:space-y-8">
 
         {{-- Header --}}
-        <div class="space-y-2.5 sm:space-y-3 min-w-0">
-            <span class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.25em] font-semibold text-[#8E877D] block">
+        <div class="space-y-1.5 sm:space-y-2 min-w-0">
+            <span class="text-[9px] sm:text-[9.5px] uppercase tracking-[0.24em] font-semibold text-[#8E877D] block">
                 ORDER TRACKING
             </span>
-            <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl text-[#1C1917] font-light tracking-tight leading-tight sm:leading-none">
+            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light tracking-tight leading-tight">
                 Track your <em class="italic font-normal">order.</em>
             </h1>
-            <p class="text-xs sm:text-[13px] text-[#78716C] font-light max-w-lg leading-relaxed pt-1">
+            <p class="text-xs sm:text-[13px] text-[#78716C] font-light max-w-lg leading-relaxed">
                 Enter your order number and the email used at checkout. Each piece is followed by hand from the studio to your door.
             </p>
         </div>

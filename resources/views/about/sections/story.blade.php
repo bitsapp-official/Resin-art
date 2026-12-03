@@ -1,8 +1,8 @@
 <!-- About Page Story & Featured Atelier Section -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start py-6">
 
-    <!-- LEFT COLUMN: Large Featured Atelier Image with Floating Founder Quote Overlay -->
-    <div class="lg:col-span-6 relative animate-fade-up delay-100 mb-6 lg:mb-0">
+    <!-- LEFT COLUMN: Large Featured Atelier Image -->
+    <div class="lg:col-span-6 animate-fade-up delay-100">
         <div class="rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden shadow-[0_15px_45px_rgba(0,0,0,0.04)] border border-[#E5DFD3] bg-[oklch(98.5%_0.008_85)]">
             @if(!empty($aboutPage->hero_image))
                 <img src="{{ asset('storage/' . $aboutPage->hero_image) }}" 
@@ -16,20 +16,6 @@
                 </div>
             @endif
         </div>
-
-        <!-- Floating Founder Quote Glass Card Overlay (Overlapping Bottom-Right Corner) -->
-        @if(!empty($aboutPage->founder_quote))
-            <div class="absolute -bottom-4 -right-1 sm:-bottom-7 sm:-right-5 max-w-[90%] sm:max-w-[320px] glass-quote rounded-2xl sm:rounded-[1.75rem] p-4 sm:p-6 lg:p-7 shadow-[0_15px_35px_rgba(0,0,0,0.06)] border border-white/70 animate-fade-in delay-300 z-10">
-                <p class="font-editorial text-base sm:text-xl text-[#1C1917] italic leading-snug">
-                    {{ $aboutPage->founder_quote }}
-                </p>
-                @if(!empty($aboutPage->founder_name))
-                    <span class="block text-[9px] sm:text-[9.5px] uppercase tracking-[0.25em] text-[#1C1917] font-semibold mt-2.5 sm:mt-3.5 opacity-90">
-                        {{ $aboutPage->founder_name }}
-                    </span>
-                @endif
-            </div>
-        @endif
     </div>
 
     <!-- RIGHT COLUMN: Story Narrative & Visit Atelier CTA -->
@@ -40,7 +26,7 @@
             <span class="text-[10px] uppercase tracking-[0.25em] font-bold text-[#8E877D] block">
                 {{ $aboutPage->story_eyebrow ?? 'OUR STORY' }}
             </span>
-            <h2 class="font-editorial text-2xl sm:text-4xl lg:text-[54px] text-[#1C1917] font-light leading-[1.12] sm:leading-[1.1]">
+            <h2 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light leading-[1.15]">
                 {!! $aboutPage->story_title ?? 'Twelve years, one rhythm.' !!}
             </h2>
         </div>

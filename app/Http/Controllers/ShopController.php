@@ -91,20 +91,10 @@ class ShopController extends Controller
         }
 
         // Metal Color / Tone Filter (Yellow Gold, White Gold, Rose Gold)
+        $activeColor = null;
         if ($request->filled('color')) {
-            $rawColor = $request->input('color');
-            $colorMap = [
-                'yellow'      => 'Yellow Gold',
-                'white'       => 'White Gold',
-                'rose'        => 'Rose Gold',
-                'yellow-gold' => 'Yellow Gold',
-                'white-gold'  => 'White Gold',
-                'rose-gold'   => 'Rose Gold',
-                'Yellow Gold' => 'Yellow Gold',
-                'White Gold'  => 'White Gold',
-                'Rose Gold'   => 'Rose Gold',
-            ];
-            $resolvedColor = $colorMap[$rawColor] ?? $rawColor;
+            $resolvedColor = Product::normalizeMetalColor($request->input('color')) ?? $request->input('color');
+            $activeColor = $resolvedColor;
 
             $query->where(function ($q) use ($resolvedColor) {
                 $q->whereJsonContains('attributes->metal_colors', $resolvedColor)
@@ -203,7 +193,7 @@ class ShopController extends Controller
 
         if ($request->ajax() || $request->has('ajax') || $request->wantsJson()) {
             return response()->json([
-                'html' => view('shop.partials.product-grid-items', compact('products', 'wishlistIds'))->render(),
+                'html' => view('shop.partials.product-grid-items', compact('products', 'wishlistIds', 'activeColor'))->render(),
                 'has_more' => $products->hasMorePages(),
                 'next_page_url' => $products->nextPageUrl(),
                 'current_page' => $products->currentPage(),
@@ -211,7 +201,7 @@ class ShopController extends Controller
             ]);
         }
 
-        return view('shop.index', compact('products', 'categories', 'collections', 'wishlistIds'));
+        return view('shop.index', compact('products', 'categories', 'collections', 'wishlistIds', 'activeColor'));
     }
 
     public function newArrivals(Request $request)

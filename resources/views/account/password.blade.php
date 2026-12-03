@@ -12,8 +12,7 @@
 
             <div class="space-y-1.5">
                 <label class="block text-[9.5px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">CURRENT PASSWORD *</label>
-                <input type="password" name="current_password" required autofocus placeholder="••••••••" 
-                       class="w-full px-5 py-3.5 bg-[#FAF8F5] border @error('current_password') border-red-400 @else border-[#DFD9CE] @enderror rounded-[1.125rem] text-xs text-[#1C1917] placeholder-[#A89F90] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                <x-password-input name="current_password" required autofocus autocomplete="current-password" placeholder="••••••••" rounded="rounded-[1.125rem]" :has-error="$errors->has('current_password')" />
                 @error('current_password')
                     <p class="text-[10px] text-red-600 pl-2 pt-0.5 font-medium">{{ $message }}</p>
                 @enderror
@@ -21,8 +20,7 @@
 
             <div class="space-y-1.5">
                 <label class="block text-[9.5px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">NEW PASSWORD *</label>
-                <input type="password" name="password" required placeholder="••••••••" 
-                       class="w-full px-5 py-3.5 bg-[#FAF8F5] border @error('password') border-red-400 @else border-[#DFD9CE] @enderror rounded-[1.125rem] text-xs text-[#1C1917] placeholder-[#A89F90] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                <x-password-input name="password" required autocomplete="new-password" placeholder="••••••••" rounded="rounded-[1.125rem]" :has-error="$errors->has('password')" />
                 @error('password')
                     <p class="text-[10px] text-red-600 pl-2 pt-0.5 font-medium">{{ $message }}</p>
                 @enderror
@@ -30,8 +28,7 @@
 
             <div class="space-y-1.5">
                 <label class="block text-[9.5px] uppercase tracking-[0.2em] font-medium text-[#8E877D]">CONFIRM NEW PASSWORD *</label>
-                <input type="password" name="password_confirmation" required placeholder="••••••••" 
-                       class="w-full px-5 py-3.5 bg-[#FAF8F5] border @error('password_confirmation') border-red-400 @else border-[#DFD9CE] @enderror rounded-[1.125rem] text-xs text-[#1C1917] placeholder-[#A89F90] focus:outline-none hover:border-[#BCB5A8] focus:border-[#1C1917] focus:ring-0 transition-all duration-300">
+                <x-password-input name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" rounded="rounded-[1.125rem]" :has-error="$errors->has('password_confirmation')" />
                 @error('password_confirmation')
                     <p class="text-[10px] text-red-600 pl-2 pt-0.5 font-medium">{{ $message }}</p>
                 @enderror

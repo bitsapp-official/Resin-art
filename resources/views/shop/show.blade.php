@@ -172,13 +172,33 @@
                 showLightbox: false,
                 basePrice: config.basePrice || 0,
                 
-                // Lightbox cut-free zoom & pan
+                // Lightbox cut-free zoom, pinch & pan
                 lightboxZoom: 1,
                 lightboxPanX: 0,
                 lightboxPanY: 0,
+                lightboxTheme: 'light', // 'light' (#FFFFFF seamless studio) | 'dark' (#0B0A09 obsidian)
                 isDragging: false,
                 dragStartX: 0,
                 dragStartY: 0,
+                mouseDownX: 0,
+                mouseDownY: 0,
+                mouseMoved: false,
+                touchMode: 'none', // 'none' | 'pan' | 'pinch' | 'swipe'
+                pinchStartDist: 0,
+                pinchStartZoom: 1,
+                pinchStartPanX: 0,
+                pinchStartPanY: 0,
+                pinchStartMidX: 0,
+                pinchStartMidY: 0,
+                lastTapTime: 0,
+                lastTapX: 0,
+                lastTapY: 0,
+                galleryPinchScale: 1,
+                galleryPinchStartDist: 0,
+
+                get lightboxIsDark() {
+                    return (this.currentMedia && this.currentMedia.type === 'video') || this.lightboxTheme === 'dark';
+                },
 
                 // Dynamic Solitairekart-style gallery:
                 // Pos 1: Primary front photo of selected metal color
@@ -232,7 +252,7 @@
 
                 init() {
                     window.addEventListener('touchmove', (e) => {
-                        if (this.showLightbox && (this.lightboxZoom <= 1 || !e.target.closest('[x-ref="lightboxImg"]'))) {
+                        if (this.showLightbox && !e.target.closest('[data-lightbox-thumbs]')) {
                             e.preventDefault();
                         }
                     }, { passive: false });
@@ -367,10 +387,13 @@
                     });
                 },
                 
-                openLightbox() {
+                openLightbox(initialZoom = 1) {
                     this.pauseAllVideos();
                     this.showLightbox = true;
                     this.resetLightboxZoom();
+                    if (initialZoom > 1) {
+                        this.lightboxZoom = Math.min(4, Math.max(1, +Number(initialZoom).toFixed(2)));
+                    }
                     document.documentElement.classList.add('overflow-hidden', 'touch-none');
                     document.body.classList.add('overflow-hidden', 'touch-none');
                     document.documentElement.style.overflow = 'hidden';
@@ -399,23 +422,60 @@
                     this.lightboxPanX = 0;
                     this.lightboxPanY = 0;
                     this.isDragging = false;
+                    this.touchMode = 'none';
                 },
-                zoomIn() {
-                    if (this.lightboxZoom < 3) {
-                        this.lightboxZoom = +(this.lightboxZoom + 0.5).toFixed(1);
+                clampAndSetPan(rawX, rawY) {
+                    if (this.lightboxZoom <= 1.01) {
+                        this.lightboxPanX = 0;
+                        this.lightboxPanY = 0;
+                        return;
                     }
+                    const img = document.getElementById('product-lightbox-img') || this.$refs.lightboxImg;
+                    const stage = document.getElementById('product-lightbox-stage');
+                    const imgW = img ? img.offsetWidth : 600;
+                    const imgH = img ? img.offsetHeight : 600;
+                    const stageW = stage ? stage.clientWidth : window.innerWidth;
+                    const stageH = stage ? stage.clientHeight : window.innerHeight;
+                    const scaledW = imgW * this.lightboxZoom;
+                    const scaledH = imgH * this.lightboxZoom;
+                    const overflowX = Math.max(0, (scaledW - stageW) / 2);
+                    const overflowY = Math.max(0, (scaledH - stageH) / 2);
+                    const maxPanX = overflowX + Math.min(140, stageW * 0.16);
+                    const maxPanY = overflowY + Math.min(140, stageH * 0.16);
+                    this.lightboxPanX = Math.max(-maxPanX, Math.min(maxPanX, rawX));
+                    this.lightboxPanY = Math.max(-maxPanY, Math.min(maxPanY, rawY));
                 },
-                zoomOut() {
-                    if (this.lightboxZoom > 1) {
-                        this.lightboxZoom = +(this.lightboxZoom - 0.5).toFixed(1);
-                        if (this.lightboxZoom <= 1) {
-                            this.resetLightboxZoom();
-                        }
+                setZoomAtPoint(targetZoom, clientX = null, clientY = null) {
+                    const newZ = Math.max(1, Math.min(4, +Number(targetZoom).toFixed(2)));
+                    if (newZ <= 1.02) {
+                        this.resetLightboxZoom();
+                        return;
                     }
+                    const stage = document.getElementById('product-lightbox-stage');
+                    const oldZ = this.lightboxZoom || 1;
+                    let fx = 0;
+                    let fy = 0;
+                    if (stage && clientX !== null && clientY !== null) {
+                        const rect = stage.getBoundingClientRect();
+                        fx = clientX - (rect.left + rect.width / 2);
+                        fy = clientY - (rect.top + rect.height / 2);
+                    }
+                    const ux = (fx - this.lightboxPanX) / oldZ;
+                    const uy = (fy - this.lightboxPanY) / oldZ;
+                    this.lightboxZoom = newZ;
+                    this.clampAndSetPan(fx - ux * newZ, fy - uy * newZ);
                 },
-                toggleLightboxZoom() {
-                    if (this.lightboxZoom === 1) {
-                        this.lightboxZoom = 2;
+                zoomIn(clientX = null, clientY = null) {
+                    const next = Math.min(4, +(this.lightboxZoom + 0.5).toFixed(1));
+                    this.setZoomAtPoint(next, clientX, clientY);
+                },
+                zoomOut(clientX = null, clientY = null) {
+                    const next = Math.max(1, +(this.lightboxZoom - 0.5).toFixed(1));
+                    this.setZoomAtPoint(next, clientX, clientY);
+                },
+                toggleLightboxZoom(clientX = null, clientY = null) {
+                    if (this.lightboxZoom <= 1.05) {
+                        this.setZoomAtPoint(2.5, clientX, clientY);
                     } else {
                         this.resetLightboxZoom();
                     }
@@ -424,36 +484,230 @@
                     if (!this.showLightbox) return;
                     if (this.currentMedia && this.currentMedia.type === 'video') return;
                     e.preventDefault();
-                    if (e.deltaY < 0) {
-                        this.zoomIn();
-                    } else {
-                        this.zoomOut();
+                    const step = e.deltaY < 0 ? 0.35 : -0.35;
+                    this.setZoomAtPoint(this.lightboxZoom + step, e.clientX, e.clientY);
+                },
+                gallerySwipeStartX: 0,
+                gallerySwipeStartY: 0,
+                suppressLightboxOnce: false,
+                lightboxSwipeStartX: 0,
+                lightboxSwipeStartY: 0,
+                startGallerySwipe(e) {
+                    if (e.touches && e.touches.length === 2 && this.currentMedia && this.currentMedia.type === 'image') {
+                        e.preventDefault();
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        this.galleryPinchStartDist = Math.hypot(dx, dy);
+                        this.galleryPinchScale = 1;
+                        this.gallerySwipeStartX = 0;
+                        return;
+                    }
+                    if ((this.mediaItems || []).length <= 1) return;
+                    if (e.target && e.target.closest('button, a, video, iframe')) return;
+                    const pt = e.touches ? e.touches[0] : e;
+                    this.gallerySwipeStartX = pt.clientX;
+                    this.gallerySwipeStartY = pt.clientY;
+                },
+                moveGallerySwipe(e) {
+                    if (e.touches && e.touches.length === 2 && this.galleryPinchStartDist > 0) {
+                        e.preventDefault();
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        const dist = Math.hypot(dx, dy);
+                        this.galleryPinchScale = Math.max(1, Math.min(3, dist / Math.max(10, this.galleryPinchStartDist)));
                     }
                 },
-                startDrag(e) {
-                    if (this.lightboxZoom <= 1) return;
-                    this.isDragging = true;
-                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                    this.dragStartX = clientX - this.lightboxPanX;
-                    this.dragStartY = clientY - this.lightboxPanY;
+                endGallerySwipe(e) {
+                    if (this.galleryPinchStartDist > 0) {
+                        if (!e.touches || e.touches.length < 2) {
+                            const finalScale = this.galleryPinchScale;
+                            this.galleryPinchStartDist = 0;
+                            this.galleryPinchScale = 1;
+                            this.gallerySwipeStartX = 0;
+                            this.gallerySwipeStartY = 0;
+                            this.suppressLightboxOnce = true;
+                            setTimeout(() => { this.suppressLightboxOnce = false; }, 350);
+                            if (finalScale > 1.2) {
+                                this.openLightbox(Math.min(3, Math.max(1.8, finalScale)));
+                            }
+                        }
+                        return;
+                    }
+                    if ((this.mediaItems || []).length <= 1 || !this.gallerySwipeStartX) return;
+                    const pt = e.changedTouches ? e.changedTouches[0] : e;
+                    const dx = pt.clientX - this.gallerySwipeStartX;
+                    const dy = pt.clientY - this.gallerySwipeStartY;
+                    this.gallerySwipeStartX = 0;
+                    this.gallerySwipeStartY = 0;
+                    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+                        this.suppressLightboxOnce = true;
+                        setTimeout(() => { this.suppressLightboxOnce = false; }, 250);
+                        if (dx < 0) {
+                            this.nextMedia();
+                        } else {
+                            this.prevMedia();
+                        }
+                    }
                 },
-                onDrag(e) {
-                    if (!this.isDragging || this.lightboxZoom <= 1) return;
-                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                    const img = this.$refs.lightboxImg;
-                    const w = img ? img.offsetWidth : 600;
-                    const h = img ? img.offsetHeight : 600;
-                    const maxPanX = Math.max(120, ((w * this.lightboxZoom) - w) / 2 + 100);
-                    const maxPanY = Math.max(120, ((h * this.lightboxZoom) - h) / 2 + 100);
-                    const newX = clientX - this.dragStartX;
-                    const newY = clientY - this.dragStartY;
-                    this.lightboxPanX = Math.max(-maxPanX, Math.min(maxPanX, newX));
-                    this.lightboxPanY = Math.max(-maxPanY, Math.min(maxPanY, newY));
+                getStageCenterOffset(clientX, clientY) {
+                    const stage = document.getElementById('product-lightbox-stage');
+                    if (!stage) return { x: 0, y: 0 };
+                    const rect = stage.getBoundingClientRect();
+                    return {
+                        x: clientX - (rect.left + rect.width / 2),
+                        y: clientY - (rect.top + rect.height / 2),
+                    };
                 },
-                stopDrag() {
+                handleStageMouseDown(e) {
+                    if (e.button !== 0) return;
+                    if (e.target && e.target.closest('button, a')) return;
+                    this.mouseDownX = e.clientX;
+                    this.mouseDownY = e.clientY;
+                    this.mouseMoved = false;
+                    if (this.lightboxZoom > 1.02) {
+                        this.isDragging = true;
+                        this.dragStartX = e.clientX - this.lightboxPanX;
+                        this.dragStartY = e.clientY - this.lightboxPanY;
+                    }
+                },
+                handleStageMouseMove(e) {
+                    if (!this.mouseDownX && !this.isDragging) return;
+                    if (Math.hypot(e.clientX - this.mouseDownX, e.clientY - this.mouseDownY) > 6) {
+                        this.mouseMoved = true;
+                    }
+                    if (!this.isDragging || this.lightboxZoom <= 1.02) return;
+                    this.clampAndSetPan(e.clientX - this.dragStartX, e.clientY - this.dragStartY);
+                },
+                handleStageMouseUp(e) {
+                    const wasMoved = this.mouseMoved;
+                    const wasDragging = this.isDragging;
                     this.isDragging = false;
+                    this.mouseDownX = 0;
+                    this.mouseDownY = 0;
+                    this.mouseMoved = false;
+                    if (wasMoved) return;
+                    if (e.target && e.target.closest('button, a')) return;
+                    if (e.target && e.target.closest('#product-lightbox-img')) {
+                        this.toggleLightboxZoom(e.clientX, e.clientY);
+                    } else if (!wasDragging && this.lightboxZoom <= 1.02 && e.target && e.target.id === 'product-lightbox-stage') {
+                        this.closeLightbox();
+                    }
+                },
+                handleStageTouchStart(e) {
+                    if (e.target && e.target.closest('button, a')) return;
+                    if (e.touches.length === 2 && this.currentMedia && this.currentMedia.type === 'image') {
+                        e.preventDefault();
+                        const t1 = e.touches[0];
+                        const t2 = e.touches[1];
+                        const midClientX = (t1.clientX + t2.clientX) / 2;
+                        const midClientY = (t1.clientY + t2.clientY) / 2;
+                        const midOffset = this.getStageCenterOffset(midClientX, midClientY);
+                        this.touchMode = 'pinch';
+                        this.isDragging = true;
+                        this.pinchStartDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+                        this.pinchStartZoom = this.lightboxZoom;
+                        this.pinchStartPanX = this.lightboxPanX;
+                        this.pinchStartPanY = this.lightboxPanY;
+                        this.pinchStartMidX = midOffset.x;
+                        this.pinchStartMidY = midOffset.y;
+                        this.lightboxSwipeStartX = 0;
+                        this.lightboxSwipeStartY = 0;
+                        return;
+                    }
+                    if (e.touches.length === 1) {
+                        const t = e.touches[0];
+                        this.lightboxSwipeStartX = t.clientX;
+                        this.lightboxSwipeStartY = t.clientY;
+                        if (this.lightboxZoom > 1.02) {
+                            this.touchMode = 'pan';
+                            this.isDragging = true;
+                            this.dragStartX = t.clientX - this.lightboxPanX;
+                            this.dragStartY = t.clientY - this.lightboxPanY;
+                        } else {
+                            this.touchMode = 'swipe';
+                        }
+                    }
+                },
+                handleStageTouchMove(e) {
+                    if (this.touchMode === 'pinch' && e.touches.length >= 2) {
+                        e.preventDefault();
+                        const t1 = e.touches[0];
+                        const t2 = e.touches[1];
+                        const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+                        const midClientX = (t1.clientX + t2.clientX) / 2;
+                        const midClientY = (t1.clientY + t2.clientY) / 2;
+                        const midOffset = this.getStageCenterOffset(midClientX, midClientY);
+                        const ratio = dist / Math.max(10, this.pinchStartDist);
+                        const newZ = Math.max(1, Math.min(4, this.pinchStartZoom * ratio));
+                        const ux = (this.pinchStartMidX - this.pinchStartPanX) / Math.max(1, this.pinchStartZoom);
+                        const uy = (this.pinchStartMidY - this.pinchStartPanY) / Math.max(1, this.pinchStartZoom);
+                        this.lightboxZoom = +newZ.toFixed(3);
+                        this.clampAndSetPan(midOffset.x - ux * newZ, midOffset.y - uy * newZ);
+                        return;
+                    }
+                    if (this.touchMode === 'pan' && e.touches.length === 1 && this.lightboxZoom > 1.02) {
+                        e.preventDefault();
+                        const t = e.touches[0];
+                        this.clampAndSetPan(t.clientX - this.dragStartX, t.clientY - this.dragStartY);
+                    }
+                },
+                handleStageTouchEnd(e) {
+                    if (this.touchMode === 'pinch') {
+                        if (e.touches.length === 1 && this.lightboxZoom > 1.05) {
+                            const t = e.touches[0];
+                            this.touchMode = 'pan';
+                            this.isDragging = true;
+                            this.dragStartX = t.clientX - this.lightboxPanX;
+                            this.dragStartY = t.clientY - this.lightboxPanY;
+                        } else {
+                            this.touchMode = 'none';
+                            this.isDragging = false;
+                            if (this.lightboxZoom < 1.08) {
+                                this.resetLightboxZoom();
+                            } else {
+                                this.lightboxZoom = +this.lightboxZoom.toFixed(2);
+                            }
+                        }
+                        return;
+                    }
+                    const pt = e.changedTouches ? e.changedTouches[0] : null;
+                    const dx = pt ? (pt.clientX - this.lightboxSwipeStartX) : 0;
+                    const dy = pt ? (pt.clientY - this.lightboxSwipeStartY) : 0;
+                    const moved = Math.hypot(dx, dy);
+
+                    if (this.touchMode === 'swipe' && moved > 45 && Math.abs(dx) > Math.abs(dy) && (this.mediaItems || []).length > 1) {
+                        this.touchMode = 'none';
+                        this.isDragging = false;
+                        if (dx < 0) {
+                            this.nextMedia();
+                        } else {
+                            this.prevMedia();
+                        }
+                        this.lightboxSwipeStartX = 0;
+                        this.lightboxSwipeStartY = 0;
+                        return;
+                    }
+
+                    // Double-tap zoom anchored at finger point
+                    if (pt && moved < 12 && (!e.touches || e.touches.length === 0)) {
+                        const now = Date.now();
+                        const tapDist = Math.hypot(pt.clientX - this.lastTapX, pt.clientY - this.lastTapY);
+                        if (now - this.lastTapTime < 300 && tapDist < 36) {
+                            this.lastTapTime = 0;
+                            this.touchMode = 'none';
+                            this.isDragging = false;
+                            this.toggleLightboxZoom(pt.clientX, pt.clientY);
+                            return;
+                        }
+                        this.lastTapTime = now;
+                        this.lastTapX = pt.clientX;
+                        this.lastTapY = pt.clientY;
+                    }
+
+                    this.touchMode = 'none';
+                    this.isDragging = false;
+                    this.lightboxSwipeStartX = 0;
+                    this.lightboxSwipeStartY = 0;
                 },
                 
                 // ── DYNAMIC JEWELRY PRICING MATRIX ENGINE ──
@@ -809,171 +1063,221 @@
             whatsappNumber: @js(preg_replace('/[^0-9]/', '', \App\Models\SiteSetting::get('contact_whatsapp') ?: \App\Models\SiteSetting::get('contact_phone', '919876543210')))
          })">
 
-        {{-- ── FULL-SCREEN LIGHTBOX MODAL WITH CUT-FREE ZOOM & PAN OR VIDEO CINEMA ── --}}
-        <template x-if="showLightbox">
-            <div x-cloak
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 scale-98"
-                 x-transition:enter-end="opacity-100 scale-100"
-                 x-transition:leave="transition ease-in duration-200"
-                 x-transition:leave-start="opacity-100 scale-100"
-                 x-transition:leave-end="opacity-0 scale-98"
-                 @keydown.escape.window="closeLightbox()"
-                 @keydown.arrow-left.window="prevMedia()"
-                 @keydown.arrow-right.window="nextMedia()"
-                 @keydown.equal.window="zoomIn()"
-                 @keydown.minus.window="zoomOut()"
-                 @keydown.digit0.window="resetLightboxZoom()"
-                 class="fixed inset-0 z-[99999] bg-[#FAF8F5]/96 backdrop-blur-2xl flex flex-col justify-between p-3 sm:p-6 select-none overflow-hidden overscroll-none touch-none text-[#1C1917]"
-                 @wheel.prevent="handleWheel($event)"
-                 @touchmove="if (lightboxZoom <= 1 || !$event.target.closest('[x-ref=\'lightboxImg\']')) $event.preventDefault()">
-                
-                {{-- TOP BAR: Indicator/Zoom Controls (Left) & Close Button (Right) --}}
-                <div class="w-full flex items-center justify-between z-50 shrink-0 min-h-[48px] px-1 sm:px-3">
-                    {{-- Left: Badge & Image Zoom Controls --}}
-                    {{-- Left: Image Zoom Controls (if media is image) --}}
-                    <div class="flex items-center gap-2 sm:gap-3">
+        {{-- ── FULL-SCREEN LIGHTBOX MODAL WITH CUT-FREE ZOOM, MOBILE PINCH & STUDIO CONTRAST ── --}}
+        <template x-teleport="body">
+            <template x-if="showLightbox">
+                <div id="product-lightbox"
+                     x-cloak
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     x-transition:leave="transition ease-in duration-150"
+                     x-transition:leave-start="opacity-100 scale-100"
+                     x-transition:leave-end="opacity-0 scale-95"
+                     @keydown.escape.window="closeLightbox()"
+                     @keydown.arrow-left.window="prevMedia()"
+                     @keydown.arrow-right.window="nextMedia()"
+                     @keydown.equal.window="zoomIn()"
+                     @keydown.minus.window="zoomOut()"
+                     @keydown.digit0.window="resetLightboxZoom()"
+                     :class="lightboxIsDark ? 'bg-[#0B0A09] text-[#FAF8F5]' : 'bg-white text-[#1C1917]'"
+                     class="fixed inset-0 z-[99999] flex flex-col justify-between select-none overflow-hidden overscroll-none touch-none transition-colors duration-200"
+                     @wheel.prevent="handleWheel($event)">
+
+                    {{-- TOP BAR: Counter + Zoom Controls + Studio Backdrop Switcher + Close --}}
+                    <div class="w-full flex items-center justify-between gap-2 z-50 shrink-0 px-3 sm:px-6 pt-3 sm:pt-4 pb-2 pointer-events-none">
+                        {{-- Left: Image Counter, Zoom Controls & Studio White/Dark Contrast Toggle --}}
+                        <div class="flex items-center gap-2 pointer-events-auto flex-wrap">
+                            <template x-if="currentMedia && currentMedia.type === 'image'">
+                                <div :class="lightboxIsDark ? 'bg-[#181614] border-white/15 text-[#FAF8F5]' : 'bg-[#FAF8F5] border-[#DFD9CE] text-[#1C1917]'"
+                                     class="flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 shadow-sm border">
+                                    <span class="text-xs font-sans font-semibold tracking-wide px-1 tabular-nums" x-text="(activeMedia + 1) + ' / ' + mediaItems.length"></span>
+                                    <div :class="lightboxIsDark ? 'bg-white/15' : 'bg-[#DFD9CE]'" class="h-4 w-px"></div>
+                                    <button type="button" @click.stop="zoomOut()" :disabled="lightboxZoom <= 1.02"
+                                            :class="lightboxIsDark ? 'hover:bg-white/10 text-[#FAF8F5]' : 'hover:bg-[#EFE9E0] text-[#1C1917]'"
+                                            class="w-7 h-7 rounded-full flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                            title="Zoom Out (-)" aria-label="Zoom Out">
+                                        <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+                                    </button>
+                                    <span class="text-xs font-sans font-semibold tabular-nums min-w-[44px] text-center select-none" x-text="Math.round(lightboxZoom * 100) + '%'"></span>
+                                    <button type="button" @click.stop="zoomIn()" :disabled="lightboxZoom >= 4"
+                                            :class="lightboxIsDark ? 'hover:bg-white/10 text-[#FAF8F5]' : 'hover:bg-[#EFE9E0] text-[#1C1917]'"
+                                            class="w-7 h-7 rounded-full flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                            title="Zoom In (+)" aria-label="Zoom In">
+                                        <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                    </button>
+                                    <button type="button" @click.stop="resetLightboxZoom()" x-show="lightboxZoom > 1.02"
+                                            :class="lightboxIsDark ? 'hover:bg-white/10 text-[#E6C993]' : 'hover:bg-[#EFE9E0] text-[#A87432]'"
+                                            class="px-2 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer text-[11px] font-sans font-bold tracking-wide"
+                                            title="Reset Zoom (0)">
+                                        Reset
+                                    </button>
+                                </div>
+                            </template>
+
+                            {{-- Studio Light / Dark Backdrop Toggle (for Photos) --}}
+                            <template x-if="currentMedia && currentMedia.type === 'image'">
+                                <button type="button"
+                                        @click.stop="lightboxTheme = (lightboxTheme === 'light' ? 'dark' : 'light')"
+                                        :class="lightboxIsDark ? 'bg-[#181614] border-white/15 text-[#FAF8F5] hover:bg-white/10' : 'bg-[#FAF8F5] border-[#DFD9CE] text-[#1C1917] hover:bg-[#EFE9E0]'"
+                                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-sans font-semibold border shadow-sm transition-colors cursor-pointer"
+                                        :title="lightboxIsDark ? 'Switch to Pure White Studio' : 'Switch to Dark Obsidian Backdrop'">
+                                    <span class="w-2.5 h-2.5 rounded-full border"
+                                          :class="lightboxIsDark ? 'bg-white border-white/40' : 'bg-[#0B0A09] border-black/20'"></span>
+                                    <span class="hidden sm:inline" x-text="lightboxIsDark ? 'White Studio' : 'Dark View'"></span>
+                                    <span class="sm:hidden" x-text="lightboxIsDark ? 'Light' : 'Dark'"></span>
+                                </button>
+                            </template>
+                        </div>
+
+                        {{-- Right: Desktop Hint + High-Contrast Close Button (✕) --}}
+                        <div class="flex items-center gap-3 pointer-events-auto shrink-0">
+                            <template x-if="currentMedia && currentMedia.type === 'image'">
+                                <span :class="lightboxIsDark ? 'text-white/55' : 'text-[#8E877D]'"
+                                      class="hidden lg:inline-block text-[11px] font-sans font-medium tracking-wide">
+                                    <span x-text="lightboxZoom > 1.02 ? 'Drag to inspect · Click or scroll to zoom' : 'Click or scroll anywhere to zoom 4x'"></span>
+                                </span>
+                            </template>
+                            <button type="button" @click.stop="closeLightbox()"
+                                    :class="lightboxIsDark ? 'border-white/20 bg-[#181614] text-white hover:bg-white hover:text-[#1C1917]' : 'border-[#DFD9CE] bg-[#FAF8F5] text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917]'"
+                                    class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shadow-sm shrink-0 group border hover:scale-105 active:scale-95"
+                                    title="Close (Esc)"
+                                    aria-label="Close lightbox">
+                                <svg class="w-5 h-5 stroke-[2.25] text-current group-hover:rotate-90 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- MIDDLE CANVAS: Edge-to-Edge Full-Viewport Inspection Stage --}}
+                    <div id="product-lightbox-stage"
+                         class="relative flex-1 w-full flex items-center justify-center overflow-hidden touch-none select-none"
+                         @mousedown="if (currentMedia && currentMedia.type === 'image') handleStageMouseDown($event)"
+                         @mousemove="if (currentMedia && currentMedia.type === 'image') handleStageMouseMove($event)"
+                         @mouseup="if (currentMedia && currentMedia.type === 'image') handleStageMouseUp($event)"
+                         @mouseleave="isDragging = false; mouseDownX = 0; mouseDownY = 0; mouseMoved = false;"
+                         @touchstart="if (currentMedia && currentMedia.type === 'image') handleStageTouchStart($event)"
+                         @touchmove="if (currentMedia && currentMedia.type === 'image') handleStageTouchMove($event)"
+                         @touchend="if (currentMedia && currentMedia.type === 'image') handleStageTouchEnd($event)"
+                         @touchcancel="if (currentMedia && currentMedia.type === 'image') handleStageTouchEnd($event)"
+                         @click.self="if (currentMedia && currentMedia.type === 'video') closeLightbox()">
+
+                        {{-- Previous Arrow (Desktop; mobile uses smooth swipe & thumbnail strip so image stays unobstructed) --}}
+                        <template x-if="mediaItems.length > 1">
+                            <button type="button" @click.stop="prevMedia()"
+                                    :class="lightboxIsDark ? 'bg-[#181614]/90 text-white border-white/15 hover:bg-white hover:text-[#1C1917]' : 'bg-white/95 text-[#1C1917] border-[#DFD9CE] hover:bg-[#1C1917] hover:text-white'"
+                                    class="hidden sm:flex absolute left-4 lg:left-7 top-1/2 -translate-y-1/2 border w-11 h-11 rounded-full items-center justify-center transition-all cursor-pointer shadow-md z-40 hover:scale-110 active:scale-95"
+                                    aria-label="Previous media">
+                                <svg class="w-5 h-5 stroke-[2.25]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                                </svg>
+                            </button>
+                        </template>
+
+                        {{-- Next Arrow (Desktop) --}}
+                        <template x-if="mediaItems.length > 1">
+                            <button type="button" @click.stop="nextMedia()"
+                                    :class="lightboxIsDark ? 'bg-[#181614]/90 text-white border-white/15 hover:bg-white hover:text-[#1C1917]' : 'bg-white/95 text-[#1C1917] border-[#DFD9CE] hover:bg-[#1C1917] hover:text-white'"
+                                    class="hidden sm:flex absolute right-4 lg:right-7 top-1/2 -translate-y-1/2 border w-11 h-11 rounded-full items-center justify-center transition-all cursor-pointer shadow-md z-40 hover:scale-110 active:scale-95"
+                                    aria-label="Next media">
+                                <svg class="w-5 h-5 stroke-[2.25]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </button>
+                        </template>
+
+                        {{-- IMAGE Container (Seamless Full-Area Studio Canvas, Zero Sticker Borders) --}}
                         <template x-if="currentMedia && currentMedia.type === 'image'">
-                            <div class="flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-sm bg-white border border-[#DFD9CE] text-[#1C1917]">
-                                <span class="text-[11px] font-bold tracking-wider px-1 text-[#1C1917]" x-text="(activeMedia + 1) + ' / ' + mediaItems.length"></span>
-                                <div class="h-4 w-px bg-[#DFD9CE]"></div>
-                                <button type="button" @click.stop="zoomOut()" :disabled="lightboxZoom <= 1" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#F2ECE4] disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer text-[#1C1917]" title="Zoom Out (-)">
-                                    <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
-                                </button>
-                                <span class="text-[11px] font-mono font-bold px-1 text-[#1C1917] min-w-[38px] text-center" x-text="Math.round(lightboxZoom * 100) + '%'"></span>
-                                <button type="button" @click.stop="zoomIn()" :disabled="lightboxZoom >= 3" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#F2ECE4] disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer text-[#1C1917]" title="Zoom In (+)">
-                                    <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                                </button>
-                                <button type="button" @click.stop="resetLightboxZoom()" x-show="lightboxZoom > 1" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#F2ECE4] transition-all cursor-pointer text-[10.5px] font-bold text-[#A87432]" title="Reset Zoom">
-                                    1:1
-                                </button>
+                            <img id="product-lightbox-img"
+                                 x-ref="lightboxImg"
+                                 :src="currentMedia.src"
+                                 alt="{{ $product->name }}"
+                                 draggable="false"
+                                 oncontextmenu="return false;"
+                                 :class="lightboxIsDark ? 'rounded-xl' : ''"
+                                 class="max-w-[96vw] max-h-[calc(100dvh-132px)] sm:max-w-[90vw] sm:max-h-[calc(100dvh-148px)] w-auto h-auto object-contain will-change-transform select-none"
+                                 :style="'transform: translate3d(' + lightboxPanX + 'px, ' + lightboxPanY + 'px, 0) scale(' + lightboxZoom + '); transform-origin: center center; transition: ' + (isDragging ? 'none' : 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)') + '; cursor: ' + (lightboxZoom > 1.02 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in') + ';'">
+                        </template>
+
+                        {{-- Mobile Gesture Hint Pill (Auto-hides once user zooms) --}}
+                        <template x-if="currentMedia && currentMedia.type === 'image' && lightboxZoom <= 1.02">
+                            <div :class="lightboxIsDark ? 'bg-black/65 text-white/80 border-white/15' : 'bg-[#FAF8F5]/95 text-[#78716C] border-[#DFD9CE]'"
+                                 class="sm:hidden absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full border text-[10.5px] font-sans font-medium tracking-wide pointer-events-none whitespace-nowrap shadow-xs">
+                                Pinch with 2 fingers or double-tap to zoom
+                            </div>
+                        </template>
+
+                        {{-- VIDEO Container: HTML5 direct video (Cinema Large) --}}
+                        <template x-if="currentMedia && currentMedia.type === 'video' && !currentMedia.isYoutube && !currentMedia.isVimeo">
+                            <div class="relative w-[95vw] max-w-[1360px] aspect-video max-h-[82dvh] flex items-center justify-center bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10">
+                                <video id="product-lightbox-video"
+                                       x-ref="lightboxVideo"
+                                       controls
+                                       playsinline
+                                       preload="auto"
+                                       :src="currentMedia.src"
+                                       :poster="currentMedia.thumb"
+                                       @play="isVideoPlaying = true"
+                                       @pause="isVideoPlaying = false"
+                                       @ended="isVideoPlaying = false"
+                                       class="w-full h-full object-contain bg-black rounded-2xl">
+                                    Your browser does not support HTML5 video.
+                                </video>
+                            </div>
+                        </template>
+
+                        {{-- VIDEO Container: YouTube / Vimeo (Cinema Large) --}}
+                        <template x-if="currentMedia && currentMedia.type === 'video' && (currentMedia.isYoutube || currentMedia.isVimeo)">
+                            <div class="relative w-[95vw] max-w-[1360px] aspect-video max-h-[82dvh] flex items-center justify-center bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10">
+                                <iframe :src="currentMedia.embedUrl"
+                                        title="{{ $product->name }} Video"
+                                        class="w-full h-full border-0 rounded-2xl"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                        referrerpolicy="strict-origin-when-cross-origin"
+                                        allowfullscreen>
+                                </iframe>
                             </div>
                         </template>
                     </div>
 
-                    {{-- Right: High-Contrast Bold Close Button (✕) --}}
-                    <button type="button" @click.stop="closeLightbox()"
-                            class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md shrink-0 group border border-[#DFD9CE] bg-white text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917] hover:scale-105 active:scale-95"
-                            title="Close (Esc)"
-                            aria-label="Close lightbox">
-                        <svg class="w-5 h-5 stroke-[2.5] text-current group-hover:rotate-90 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                {{-- MIDDLE CANVAS: Zoomable Image OR Full Video Player --}}
-                <div class="relative flex-1 w-full flex items-center justify-center overflow-hidden my-auto p-2"
-                     @click.self="closeLightbox()">
-
-                    {{-- Previous Arrow --}}
+                    {{-- Lightbox Thumbnails Navigation (Images + Video with Play badge) --}}
                     <template x-if="mediaItems.length > 1">
-                        <button type="button" @click.stop="prevMedia()"
-                                class="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 text-[#1C1917] bg-white hover:bg-[#1C1917] hover:text-white border border-[#DFD9CE] w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-lg z-40 hover:scale-110 active:scale-95"
-                                aria-label="Previous media">
-                            <svg class="w-5 h-5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                            </svg>
-                        </button>
-                    </template>
-
-                    {{-- Next Arrow --}}
-                    <template x-if="mediaItems.length > 1">
-                        <button type="button" @click.stop="nextMedia()"
-                                class="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 text-[#1C1917] bg-white hover:bg-[#1C1917] hover:text-white border border-[#DFD9CE] w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-lg z-40 hover:scale-110 active:scale-95"
-                                aria-label="Next media">
-                            <svg class="w-5 h-5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                            </svg>
-                        </button>
-                    </template>
-
-                    {{-- IMAGE Container (when active item is image) --}}
-                    <template x-if="currentMedia && currentMedia.type === 'image'">
-                        <div class="relative flex items-center justify-center select-none max-w-full max-h-full"
-                             @mousedown="startDrag($event)"
-                             @mousemove="onDrag($event)"
-                             @mouseup="stopDrag()"
-                             @mouseleave="stopDrag()"
-                             @touchstart="startDrag($event)"
-                             @touchmove="onDrag($event)"
-                             @touchend="stopDrag()"
-                             @dblclick.stop="toggleLightboxZoom()">
-                            <img x-ref="lightboxImg"
-                                 :src="currentMedia.src"
-                                 alt="{{ $product->name }}"
-                                 draggable="false"
-                                 class="max-w-[88vw] max-h-[74vh] object-contain rounded-2xl shadow-xl will-change-transform select-none"
-                                 :style="'transform: translate(' + lightboxPanX + 'px, ' + lightboxPanY + 'px) scale(' + lightboxZoom + '); transform-origin: center center; transition: ' + (isDragging ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)') + '; cursor: ' + (lightboxZoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in') + ';'">
-                        </div>
-                    </template>
-
-                    {{-- VIDEO Container: HTML5 direct video (Cinema Large) --}}
-                    <template x-if="currentMedia && currentMedia.type === 'video' && !currentMedia.isYoutube && !currentMedia.isVimeo">
-                        <div class="relative w-[94vw] max-w-[1360px] aspect-video max-h-[82vh] flex items-center justify-center bg-black rounded-2xl overflow-hidden shadow-2xl border border-black/10">
-                            <video x-ref="lightboxVideo"
-                                   controls
-                                   playsinline
-                                   preload="auto"
-                                   :src="currentMedia.src"
-                                   :poster="currentMedia.thumb"
-                                   @play="isVideoPlaying = true"
-                                   @pause="isVideoPlaying = false"
-                                   @ended="isVideoPlaying = false"
-                                   class="w-full h-full object-contain bg-black rounded-2xl">
-                                Your browser does not support HTML5 video.
-                            </video>
-                        </div>
-                    </template>
-
-                    {{-- VIDEO Container: YouTube / Vimeo (Cinema Large) --}}
-                    <template x-if="currentMedia && currentMedia.type === 'video' && (currentMedia.isYoutube || currentMedia.isVimeo)">
-                        <div class="relative w-[94vw] max-w-[1360px] aspect-video max-h-[82vh] flex items-center justify-center bg-black rounded-2xl overflow-hidden shadow-2xl border border-black/10">
-                            <iframe :src="currentMedia.embedUrl"
-                                    title="{{ $product->name }} Video"
-                                    class="w-full h-full border-0 rounded-2xl"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen>
-                            </iframe>
-                        </div>
-                    </template>
-                </div>
-
-                {{-- Lightbox Thumbnails Navigation (Images + Video with Play badge) --}}
-                <template x-if="mediaItems.length > 1">
-                    <div @click.stop="" class="flex items-center justify-center gap-2 sm:gap-3 pt-2 pb-1 z-50 cursor-default max-w-full overflow-x-auto no-scrollbar px-4 shrink-0">
-                        <template x-for="(item, idx) in mediaItems" :key="item.src || ('lightbox_' + idx)">
-                            <button type="button" @click="selectMedia(idx)"
-                                    class="relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 transition-all cursor-pointer p-0.5 bg-white shadow-xs"
-                                    :class="activeMedia === idx ? 'border-[#1C1917] ring-2 ring-[#1C1917]/25 scale-105 shadow-md opacity-100' : 'border-[#DFD9CE] opacity-70 hover:opacity-100 hover:border-[#1C1917]/50'">
-                                {{-- Uploaded Video: Render actual video first frame --}}
-                                <template x-if="item.type === 'video' && item.isUpload">
-                                    <video :src="item.src + '#t=0.5'" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true" x-init="$el.muted = true; $el.volume = 0; $el.pause()" class="w-full h-full object-cover rounded-lg pointer-events-none bg-[#141210]"></video>
-                                </template>
-                                {{-- YouTube / Vimeo: Render official video poster --}}
-                                <template x-if="item.type === 'video' && (item.isYoutube || item.isVimeo)">
-                                    <img :src="item.thumb" class="w-full h-full object-cover rounded-lg pointer-events-none">
-                                </template>
-                                {{-- Product Image: Render image --}}
-                                <template x-if="item.type === 'image'">
-                                    <img :src="item.thumb || item.src" 
-                                         draggable="false" 
-                                         oncontextmenu="return false;"
-                                         class="w-full h-full object-cover rounded-lg pointer-events-none select-none">
-                                </template>
-                                <template x-if="item.type === 'video'">
-                                    <div class="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center">
-                                        <div class="w-5 h-5 rounded-full bg-white text-[#1C1917] flex items-center justify-center shadow-xs">
-                                            <svg class="w-2.5 h-2.5 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <div data-lightbox-thumbs="1"
+                             @click.stop=""
+                             class="flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 pt-2 pb-3 sm:pb-4 z-50 cursor-default max-w-full overflow-x-auto no-scrollbar px-4 shrink-0 touch-pan-x">
+                            <template x-for="(item, idx) in mediaItems" :key="item.src || ('lightbox_' + idx)">
+                                <button type="button" @click="selectMedia(idx)"
+                                        class="relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 transition-all cursor-pointer p-0.5 bg-white shadow-xs"
+                                        :class="activeMedia === idx ? (lightboxIsDark ? 'border-[#C8A96E] ring-2 ring-[#C8A96E]/35 scale-105 opacity-100' : 'border-[#1C1917] ring-2 ring-[#1C1917]/20 scale-105 opacity-100') : (lightboxIsDark ? 'border-white/20 opacity-60 hover:opacity-100' : 'border-[#DFD9CE] opacity-70 hover:opacity-100 hover:border-[#1C1917]/50')">
+                                    {{-- Uploaded Video: Render actual video first frame --}}
+                                    <template x-if="item.type === 'video' && item.isUpload">
+                                        <video :src="item.src + '#t=0.5'" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true" x-init="$el.muted = true; $el.volume = 0; $el.pause()" class="w-full h-full object-cover rounded-lg pointer-events-none bg-[#141210]"></video>
+                                    </template>
+                                    {{-- YouTube / Vimeo: Render official video poster --}}
+                                    <template x-if="item.type === 'video' && (item.isYoutube || item.isVimeo)">
+                                        <img :src="item.thumb" class="w-full h-full object-cover rounded-lg pointer-events-none">
+                                    </template>
+                                    {{-- Product Image: Render image --}}
+                                    <template x-if="item.type === 'image'">
+                                        <img :src="item.thumb || item.src"
+                                             draggable="false"
+                                             oncontextmenu="return false;"
+                                             class="w-full h-full object-cover rounded-lg pointer-events-none select-none">
+                                    </template>
+                                    <template x-if="item.type === 'video'">
+                                        <div class="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center">
+                                            <div class="w-5 h-5 rounded-full bg-white text-[#1C1917] flex items-center justify-center shadow-xs">
+                                                <svg class="w-2.5 h-2.5 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                            </div>
                                         </div>
-                                    </div>
-                                </template>
-                            </button>
-                        </template>
-                    </div>
-                </template>
-            </div>
+                                    </template>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </template>
         </template>
 
         {{-- ── BREADCRUMB ──────────────────────────────────────── --}}
@@ -994,22 +1298,30 @@
 
             {{-- LEFT: Product Gallery (Sticky on Desktop so zero empty gap while scrolling options) --}}
             <div class="w-full lg:sticky lg:top-24 lg:self-start lg:max-w-[min(100%,calc(100vh-13.5rem))] lg:mx-auto space-y-3.5 sm:space-y-4">
-                {{-- Main Gallery Stage --}}
-                <div class="relative overflow-hidden aspect-square rounded-[1.75rem] sm:rounded-[2rem] bg-[#F5F2EB] border border-[#DFD9CE]/60 shadow-2xs select-none group">
+                {{-- Main Gallery Stage (Touch Swipe + Two-Finger Pinch + Drag enabled for mobile & desktop) --}}
+                <div class="relative overflow-hidden aspect-square rounded-[1.75rem] sm:rounded-[2rem] bg-[#F5F2EB] border border-[#DFD9CE]/60 shadow-2xs select-none group touch-pan-y"
+                     @touchstart="startGallerySwipe($event)"
+                     @touchmove="moveGallerySwipe($event)"
+                     @touchend="endGallerySwipe($event)"
+                     @touchcancel="endGallerySwipe($event)"
+                     @mousedown="startGallerySwipe($event)"
+                     @mouseup="endGallerySwipe($event)">
 
                     @if(!empty($mediaList))
                         {{-- Image Viewers --}}
                         <template x-if="currentMedia && currentMedia.type === 'image'">
-                            <div class="w-full h-full cursor-zoom-in relative" @click="openLightbox()">
+                            <div class="w-full h-full cursor-zoom-in relative" @click="if (suppressLightboxOnce) { suppressLightboxOnce = false; return; } openLightbox()">
                                 <img :src="currentMedia.src"
                                      alt="{{ $product->name }}"
                                      draggable="false"
                                      oncontextmenu="return false;"
-                                     class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none select-none">
-                                {{-- Click to zoom hint on desktop --}}
-                                <div class="absolute bottom-3.5 right-3.5 hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#DFD9CE] text-[11px] text-[#1C1917] font-semibold opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200 pointer-events-none shadow-sm">
+                                     class="w-full h-full object-cover will-change-transform pointer-events-none select-none"
+                                     :style="'transform: scale(' + galleryPinchScale + '); transform-origin: center center; transition: ' + (galleryPinchScale > 1 ? 'none' : 'transform 0.2s ease-out') + ';'">
+                                {{-- Click / Tap to zoom badge (Desktop & Mobile) --}}
+                                <div class="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#DFD9CE] text-[10.5px] sm:text-[11px] text-[#1C1917] font-semibold opacity-95 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200 pointer-events-none shadow-sm">
                                     <svg class="w-3.5 h-3.5 stroke-[2.2] text-[#A87432]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                                    <span>Click to zoom</span>
+                                    <span class="hidden sm:inline">Click to zoom</span>
+                                    <span class="sm:hidden">Zoom</span>
                                 </div>
                             </div>
                         </template>

@@ -104,8 +104,8 @@
                         <!-- Order Products Preview -->
                         <div class="space-y-3.5 pt-2">
                             @foreach($latestOrder->items->take(2) as $item)
-                                <div class="flex items-center justify-between py-1">
-                                    <div class="flex items-center space-x-3.5">
+                                <div class="flex items-start sm:items-center justify-between gap-4 py-1.5">
+                                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
                                         <div class="w-12 h-12 bg-white rounded-xl overflow-hidden shrink-0 border border-[#E6E1D7]/40 flex items-center justify-center">
                                             @if($item->primary_image_url)
                                                 <img src="{{ $item->primary_image_url }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover">
@@ -113,13 +113,14 @@
                                                 <div class="w-full h-full bg-[#FAF8F5] flex items-center justify-center text-[10px] text-[#8E877D]">JEWEL</div>
                                             @endif
                                         </div>
-                                        <div>
-                                            <h4 class="text-xs text-[#1C1917] font-normal" style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
-                                                {{ $item->product_name }} × {{ $item->quantity }}
+                                        <div class="min-w-0 flex-1">
+                                            <h4 class="text-xs leading-relaxed text-[#1C1917] font-normal break-words" style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+                                                {{ $item->product_name }}
+                                                <span class="whitespace-nowrap text-[#78716C] font-medium ml-1">× {{ $item->quantity }}</span>
                                             </h4>
                                         </div>
                                     </div>
-                                    <span class="text-xs font-normal text-[#1C1917]">
+                                    <span class="text-xs font-medium text-[#1C1917] whitespace-nowrap shrink-0 tabular-nums pt-0.5 sm:pt-0">
                                         {{ $latestSymbol }} {{ number_format($item->subtotal, $latestDecimals) }}
                                     </span>
                                 </div>

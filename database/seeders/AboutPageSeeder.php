@@ -24,9 +24,6 @@ class AboutPageSeeder extends Seeder
                 'hero_image' => 'about/hero_atelier.jpg',
                 'hero_image_alt' => 'Senior master goldsmith with 20 years experience crafting diamond solitaire at atelier bench',
 
-                'founder_quote' => '"Over twenty years at the bench have taught us that true luxury cannot be mass-produced. Every diamond possesses an individual soul, and every setting must be sculpted by human hands with timeless discipline."',
-                'founder_name' => '— AARAV MEHTA, MASTER JEWELLER & FOUNDER (20+ YEARS ATELIER EXPERIENCE)',
-
                 'story_eyebrow' => 'OUR 20-YEAR HERITAGE',
                 'story_title' => 'Two decades of uncompromising bench craftsmanship.',
                 'story_content' => "Founded over twenty years ago in 2004 by master gemologists and bench goldsmiths, Aelina Jewel emerged as an intimate private atelier dedicated to crafting custom engagement rings and heirloom jewels for connoisseurs.\n\nFor over two decades, we have held fast to one inviolable principle: zero mass manufacturing. Every solitary ring, necklace, and bracelet is crafted individually to order — cast in certified 14KT, 18KT, and 22KT hallmarked gold and handset under high magnification.\n\nWe ethically source only conflict-free, 100% certified natural diamonds with peerless clarity and cut grades. From private bridal commissions to signature solitaire bands, each piece carries an indelible mark of generational artisanal integrity.",

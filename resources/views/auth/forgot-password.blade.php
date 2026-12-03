@@ -1,5 +1,5 @@
 <x-app-layout title="Recover Password — Aelina Jewel">
-    <div class="min-h-[75vh] flex items-center justify-center py-10 sm:py-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
+    <div class="min-h-[70vh] flex items-center justify-center pt-2 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-12 xl:px-20 w-full min-w-0">
         <div class="max-w-[1060px] w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
             
             {{-- Left column welcome text --}}
@@ -8,7 +8,7 @@
                     <span class="w-6 h-[1px] bg-[#8E877D] inline-block"></span>
                     <span>RECOVERY</span>
                 </div>
-                <h1 class="font-editorial text-3xl sm:text-5xl lg:text-[64px] text-[#1C1917] font-light leading-[1.08] sm:leading-[1.05] tracking-tight">
+                <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[46px] text-[#1C1917] font-light leading-[1.1] tracking-tight">
                     Forgotten <em class="italic font-normal">password.</em>
                 </h1>
                 <p class="text-[13.5px] text-[#78716C] font-light leading-relaxed max-w-sm pt-1">
@@ -38,7 +38,7 @@
                                 RETURN TO SIGN IN
                             </a>
                         </div>
-                        <div class="border-t border-[#E6E1D7]/60 pt-4 flex items-center justify-between text-xs text-[#78716C] font-normal">
+                        <div class="pt-2 flex items-center justify-between text-xs text-[#78716C] font-normal">
                             <span>Didn't receive the email?</span>
                             <a href="{{ route('password.request') }}" class="text-[#1C1917] hover:underline font-medium">Resend link</a>
                         </div>
@@ -63,7 +63,7 @@
                                 </button>
                             </div>
                         </form>
-                        <div class="border-t border-[#E6E1D7]/60 pt-4 flex items-center justify-start text-xs text-[#78716C] font-normal">
+                        <div class="pt-2 flex items-center justify-start text-xs text-[#78716C] font-normal">
                             <a href="{{ route('login') }}" class="text-[#1C1917] hover:text-[#A89F91] transition-colors font-medium">Back to sign in</a>
                         </div>
                     @endif

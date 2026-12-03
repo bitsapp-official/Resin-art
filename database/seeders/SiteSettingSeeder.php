@@ -25,10 +25,10 @@ class SiteSettingSeeder extends Seeder
             // Footer Settings
             ['key' => 'footer_copyright_text', 'value' => '© 2026 AELINA JEWEL · ALL RIGHTS RESERVED', 'group' => 'footer', 'label' => 'Copyright Notice', 'type' => 'text'],
             ['key' => 'footer_tagline', 'value' => '100% certified natural diamonds, solitaire engagement rings, and BIS hallmarked fine gold jewellery crafted with timeless perfection.', 'group' => 'footer', 'label' => 'Footer Tagline', 'type' => 'text'],
-            ['key' => 'footer_instagram_url', 'value' => 'https://instagram.com', 'group' => 'footer', 'label' => 'Instagram Profile URL', 'type' => 'url'],
-            ['key' => 'footer_youtube_url', 'value' => 'https://youtube.com', 'group' => 'footer', 'label' => 'YouTube Channel URL', 'type' => 'url'],
+            ['key' => 'footer_instagram_url', 'value' => 'https://www.instagram.com/aelinajewel/', 'group' => 'footer', 'label' => 'Instagram Profile URL', 'type' => 'url'],
+            ['key' => 'footer_youtube_url', 'value' => 'https://www.youtube.com/@Aelinajewel', 'group' => 'footer', 'label' => 'YouTube Channel URL', 'type' => 'url'],
             ['key' => 'footer_pinterest_url', 'value' => 'https://pinterest.com', 'group' => 'footer', 'label' => 'Pinterest Profile URL', 'type' => 'url'],
-            ['key' => 'footer_facebook_url', 'value' => 'https://facebook.com', 'group' => 'footer', 'label' => 'Facebook Page URL', 'type' => 'url'],
+            ['key' => 'footer_facebook_url', 'value' => 'https://www.facebook.com/profile.php?id=61596940447540', 'group' => 'footer', 'label' => 'Facebook Page URL', 'type' => 'url'],
             
             // Global Trust Badges
             ['key' => 'global_badge_1_icon', 'value' => 'diamond', 'group' => 'general', 'label' => 'Global Trust Badge 1 Icon', 'type' => 'text'],
@@ -47,14 +47,19 @@ class SiteSettingSeeder extends Seeder
             // Invoice & GST Settings
             ['key' => 'invoice_brand_name', 'value' => 'Aelina Jewel', 'group' => 'invoice', 'label' => 'Brand Name', 'type' => 'text'],
             ['key' => 'invoice_brand_tagline', 'value' => 'Luxury That Lasts Forever · Certified Fine Jewellery', 'group' => 'invoice', 'label' => 'Brand Tagline', 'type' => 'text'],
-            ['key' => 'invoice_address', 'value' => "Flagship Showroom, Delhi, India", 'group' => 'invoice', 'label' => 'Atelier Address', 'type' => 'textarea'],
+            ['key' => 'invoice_address', 'value' => "Flagship Atelier, Surat, Gujarat, India", 'group' => 'invoice', 'label' => 'Atelier Address', 'type' => 'textarea'],
             ['key' => 'invoice_email', 'value' => 'care@aelinajewel.com', 'group' => 'invoice', 'label' => 'Billing Email', 'type' => 'text'],
             ['key' => 'invoice_phone', 'value' => '+91 98201 45678', 'group' => 'invoice', 'label' => 'Contact Phone', 'type' => 'text'],
             ['key' => 'invoice_website', 'value' => 'www.aelinajewel.com', 'group' => 'invoice', 'label' => 'Website URL', 'type' => 'url'],
             ['key' => 'invoice_gstin', 'value' => '', 'group' => 'invoice', 'label' => 'GSTIN Number', 'type' => 'text'],
+            ['key' => 'invoice_state', 'value' => 'Gujarat', 'group' => 'invoice', 'label' => 'Dispatch State (Origin)', 'type' => 'text'],
+            ['key' => 'invoice_hsn_code', 'value' => '7113', 'group' => 'invoice', 'label' => 'Fine Jewellery HSN Code', 'type' => 'text'],
+            ['key' => 'invoice_lut_arn', 'value' => '', 'group' => 'invoice', 'label' => 'Export LUT ARN (Optional)', 'type' => 'text'],
             ['key' => 'invoice_tax_rate', 'value' => '3', 'group' => 'invoice', 'label' => 'GST Tax Rate %', 'type' => 'text'],
             ['key' => 'invoice_tax_label', 'value' => 'GST (3% Jewellery)', 'group' => 'invoice', 'label' => 'Tax Display Label', 'type' => 'text'],
             ['key' => 'invoice_show_tax', 'value' => '1', 'group' => 'invoice', 'label' => 'Enable Tax', 'type' => 'text'],
+            ['key' => 'invoice_signature_image', 'value' => '', 'group' => 'invoice', 'label' => 'Authorised Signature Image', 'type' => 'text'],
+            ['key' => 'invoice_signatory_name', 'value' => '', 'group' => 'invoice', 'label' => 'Signatory Designation', 'type' => 'text'],
             ['key' => 'invoice_footer_note', 'value' => 'Thank you for choosing Aelina Jewel. Every diamond is certified and BIS hallmarked.', 'group' => 'invoice', 'label' => 'Footer Note', 'type' => 'textarea'],
             ['key' => 'invoice_authenticity_note', 'value' => 'Accompanied by an official laboratory diamond certification & BIS Hallmarking guarantee.', 'group' => 'invoice', 'label' => 'Authenticity Note', 'type' => 'textarea'],
         ];

@@ -11,6 +11,7 @@ use App\Models\SiteSetting;
 use App\Rules\IndianPhoneNumber;
 use App\Services\BullionPricingService;
 use App\Services\CurrencyService;
+use App\Services\InvoiceFormattingService;
 use App\Services\OrderFulfillmentService;
 use App\Services\RazorpayService;
 use Illuminate\Http\Request;
@@ -75,7 +76,13 @@ class CheckoutController extends Controller
         $rules = [
             'email'            => ['required', 'email'],
             'full_name'        => ['required', 'string', 'max:255'],
-            'phone'            => ['required', 'string', new IndianPhoneNumber()],
+            'phone'            => [
+                'required',
+                'string',
+                InvoiceFormattingService::isDomesticIndiaDelivery($request->country)
+                    ? new IndianPhoneNumber()
+                    : 'regex:/^\+?[0-9\s\-().]{7,20}$/',
+            ],
             'address_line_1'   => ['required', 'string', 'max:255'],
             'address_line_2'   => ['nullable', 'string', 'max:255'],
             'city'             => ['required', 'string', 'max:100'],
@@ -152,10 +159,15 @@ class CheckoutController extends Controller
         $cart->total = $calculatedSubtotal;
         $cart->save();
 
-        // 2. Authoritative Tax & Grand Total Computation (Inclusive of 3% Indian GST)
+        // 2. Authoritative Tax & Grand Total Computation
+        //    - Domestic India delivery: Inclusive of Indian Jewellery GST (3% default)
+        //    - International delivery: Zero-Rated Export Supply (0% GST)
         $shippingFee = 0.00;
-        $taxRate = floatval(SiteSetting::get('invoice_tax_rate', '3'));
-        $tax = round($calculatedSubtotal - ($calculatedSubtotal / (1 + ($taxRate / 100))), 2);
+        $isDomesticIndia = InvoiceFormattingService::isDomesticIndiaDelivery($request->country);
+        $taxRate = $isDomesticIndia ? floatval(SiteSetting::get('invoice_tax_rate', '3')) : 0.0;
+        $tax = $isDomesticIndia && $taxRate > 0
+            ? round($calculatedSubtotal - ($calculatedSubtotal / (1 + ($taxRate / 100))), 2)
+            : 0.00;
         $grandTotal = round($calculatedSubtotal + $shippingFee, 2);
 
         // 3. Determine Currency & Authoritative Gateway Charge
@@ -165,7 +177,9 @@ class CheckoutController extends Controller
         $convertedGrandTotal = CurrencyService::convert($grandTotal, $activeCurrency);
         $convertedSubtotal = CurrencyService::convert($calculatedSubtotal, $activeCurrency);
         $convertedShippingFee = CurrencyService::convert($shippingFee, $activeCurrency);
-        $convertedTax = round($convertedSubtotal - ($convertedSubtotal / (1 + ($taxRate / 100))), 2);
+        $convertedTax = $isDomesticIndia && $taxRate > 0
+            ? round($convertedSubtotal - ($convertedSubtotal / (1 + ($taxRate / 100))), 2)
+            : 0.00;
 
         $forceInr = (bool) config('services.razorpay.force_inr', false);
         $chargeCurrency = $forceInr ? 'INR' : strtoupper($activeCurrency ?: 'INR');
@@ -456,8 +470,12 @@ class CheckoutController extends Controller
         try {
             $paymentPayload = $razorpay->fetchPayment($validated['razorpay_payment_id']);
 
-            if (!empty($paymentPayload['order_id']) && $paymentPayload['order_id'] !== $validated['razorpay_order_id']) {
-                return $this->failVerification($request, $order, 'Payment order reference mismatch.');
+            if ($mismatch = $razorpay->verifyCapturedAmountAndCurrency($paymentPayload, $order)) {
+                Log::warning("Razorpay amount/currency verification failed for {$order->order_reference}: {$mismatch}", [
+                    'paid_amount'   => $paymentPayload['amount'] ?? null,
+                    'paid_currency' => $paymentPayload['currency'] ?? null,
+                ]);
+                return $this->failVerification($request, $order, $mismatch);
             }
 
             $status = $paymentPayload['status'] ?? null;
@@ -501,7 +519,7 @@ class CheckoutController extends Controller
             try {
                 $payments = $razorpay->fetchOrderPayments($order->payment_reference);
                 foreach ($payments['items'] ?? [] as $item) {
-                    if (($item['status'] ?? null) === 'captured' && !empty($item['id'])) {
+                    if (($item['status'] ?? null) === 'captured' && !empty($item['id']) && $razorpay->verifyCapturedAmountAndCurrency($item, $order) === null) {
                         OrderFulfillmentService::fulfill($order, $item['id'], $item);
                         $order->refresh();
                         break;

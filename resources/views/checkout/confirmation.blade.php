@@ -1,17 +1,17 @@
 <x-app-layout title="Order Confirmed — Aelina Jewel">
-    <div class="max-w-[920px] mx-auto w-full min-w-0 px-4 sm:px-6 py-10 sm:py-20 text-center space-y-8 sm:space-y-10">
+    <div class="max-w-[920px] mx-auto w-full min-w-0 px-4 sm:px-6 py-6 sm:py-10 text-center space-y-6 sm:space-y-8">
 
-        <!-- Top Centered Hero Header -->
-        <div class="space-y-3 sm:space-y-4 max-w-xl mx-auto min-w-0">
-            <span class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.25em] sm:tracking-[0.28em] font-semibold text-[#8E877D] block">
+        <!-- Top Centered Confirmation Header -->
+        <div class="space-y-2 sm:space-y-3 max-w-xl mx-auto min-w-0">
+            <span class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8E877D] block">
                 ORDER CONFIRMED
             </span>
             
-            <h1 class="font-editorial text-3xl sm:text-6xl lg:text-[76px] font-light text-[#1C1917] tracking-tight leading-tight sm:leading-none">
+            <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[50px] font-light text-[#1C1917] tracking-tight leading-tight">
                 Thank you, <em class="italic font-normal">truly.</em>
             </h1>
             
-            <p class="text-xs sm:text-[13.5px] text-[#78716C] font-light leading-relaxed max-w-md mx-auto pt-1 sm:pt-2">
+            <p class="text-xs sm:text-[13.5px] text-[#78716C] font-light leading-relaxed max-w-md mx-auto">
                 Your piece is being wrapped in the atelier. You will receive an email with tracking within two working days.
             </p>
         </div>

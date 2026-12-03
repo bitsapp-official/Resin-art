@@ -36,6 +36,64 @@ class EcommerceFlowTest extends TestCase
     }
 
     /** @test */
+    public function shop_color_filter_switches_card_images_and_renders_atelier_toolbar()
+    {
+        $category = Category::first();
+
+        Product::create([
+            'name' => 'Aelina Multi-Tone Halo Ring',
+            'slug' => 'aelina-multi-tone-halo-ring',
+            'sku' => 'AEL-TEST-COLOR-01',
+            'description' => 'Available in Yellow Gold, White Gold, and Rose Gold.',
+            'price' => 45000,
+            'category_id' => $category->id,
+            'inventory_type' => 'READY_TO_SHIP',
+            'stock' => 5,
+            'status' => 'published',
+            'images' => ['/storage/test/ring_yellow_gold.jpg'],
+            'attributes' => [
+                'metal_colors' => ['Yellow Gold', 'White Gold', 'Rose Gold'],
+                'color_images' => [
+                    'Yellow Gold' => '/storage/test/ring_yellow_gold.jpg',
+                    'White Gold' => '/storage/test/ring_white_gold.jpg',
+                    'Rose Gold' => '/storage/test/ring_rose_gold.jpg',
+                ],
+            ],
+        ]);
+
+        // Default shop load renders atelier metal tone bar + Yellow Gold default
+        $defaultResponse = $this->get(route('shop.index', ['q' => 'Multi-Tone Halo']));
+        $defaultResponse->assertStatus(200);
+        $defaultResponse->assertSee('Filter by Yellow Gold');
+        $defaultResponse->assertSee('Filter by White Gold');
+        $defaultResponse->assertSee('Filter by Rose Gold');
+        $defaultResponse->assertSee('All Categories');
+        $defaultResponse->assertSee('Purity');
+        $defaultResponse->assertSee('Price');
+        $defaultResponse->assertSee('/storage/test/ring_yellow_gold.jpg', false);
+
+        // Filtering by White Gold switches card initial image & selectedColor to White Gold
+        $whiteResponse = $this->get(route('shop.index', [
+            'q' => 'Multi-Tone Halo',
+            'color' => 'White Gold',
+        ]));
+        $whiteResponse->assertStatus(200);
+        $whiteResponse->assertSee('src="/storage/test/ring_white_gold.jpg"', false);
+        $whiteResponse->assertSee("selectedColor: 'White Gold'", false);
+
+        // Filtering by Rose Gold (via shorthand 'rose') also switches image to Rose Gold in AJAX batches
+        $roseAjaxResponse = $this->getJson(route('shop.index', [
+            'q' => 'Multi-Tone Halo',
+            'color' => 'rose',
+            'ajax' => '1',
+        ]));
+        $roseAjaxResponse->assertStatus(200);
+        $roseHtml = $roseAjaxResponse->json('html');
+        $this->assertStringContainsString('src="/storage/test/ring_rose_gold.jpg"', $roseHtml);
+        $this->assertStringContainsString("selectedColor: 'Rose Gold'", $roseHtml);
+    }
+
+    /** @test */
     public function product_detail_page_loads_correctly()
     {
         $product = Product::published()->first();
@@ -228,5 +286,74 @@ class EcommerceFlowTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('MOST LOVED');
         $response->assertSee('Best sellers.');
+    }
+
+    /** @test */
+    public function all_storefront_and_account_pages_render_without_error()
+    {
+        $category = Category::create(['name' => 'Rings', 'slug' => 'rings-smoke', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Smoke Test Ring',
+            'slug' => 'smoke-test-ring',
+            'price' => 45000,
+            'stock' => 2,
+            'status' => 'published',
+            'badge_text' => 'Atelier Pick',
+            'images' => ['https://example.com/ring.jpg'],
+        ]);
+
+        $publicUrls = [
+            '/',
+            '/shop',
+            '/shop/' . $product->slug,
+            '/new-arrivals',
+            '/best-sellers',
+            '/collections',
+            '/gallery',
+            '/blog',
+            '/our-process',
+            '/about',
+            '/contact',
+            '/inquiry',
+            '/cart',
+            '/wishlist',
+            '/track-order',
+            '/legal/shipping',
+            '/legal/return',
+            '/legal/privacy',
+            '/legal/terms',
+            '/login',
+            '/register',
+            '/forgot-password',
+        ];
+
+        foreach ($publicUrls as $url) {
+            $response = $this->get($url);
+            $this->assertLessThan(400, $response->getStatusCode(), "Public route {$url} failed with HTTP {$response->getStatusCode()}");
+        }
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->recentlyViewed()->create(['product_id' => $product->id, 'viewed_at' => now()]);
+
+        $accountUrls = [
+            '/account',
+            '/account/profile',
+            '/account/password',
+            '/account/addresses',
+            '/account/orders',
+            '/account/returns',
+            '/account/refunds',
+            '/account/support',
+            '/account/notifications',
+            '/account/recently-viewed',
+            '/account/downloads',
+            '/account/custom-requests',
+        ];
+
+        foreach ($accountUrls as $url) {
+            $response = $this->actingAs($user)->get($url);
+            $this->assertEquals(200, $response->getStatusCode(), "Account route {$url} returned HTTP {$response->getStatusCode()}");
+        }
     }
 }

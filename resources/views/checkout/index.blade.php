@@ -93,37 +93,43 @@
                 }
                 
                 const phoneVal = (this.phone || '').trim();
-                let mobile10 = '';
-                if (phoneVal.startsWith('+91')) {
-                    mobile10 = phoneVal.substring(3).replace(/[^0-9]/g, '');
-                } else if (phoneVal.startsWith('+')) {
-                    const digits = phoneVal.replace(/[^0-9]/g, '');
-                    mobile10 = (digits.startsWith('91') && digits.length > 10) ? digits.substring(2) : digits;
-                } else {
-                    const rawDigits = phoneVal.replace(/[^0-9]/g, '');
-                    if (rawDigits.length === 12 && rawDigits.startsWith('91')) {
-                        mobile10 = rawDigits.substring(2);
-                    } else if (rawDigits.length === 11 && rawDigits.startsWith('0')) {
-                        mobile10 = rawDigits.substring(1);
-                    } else {
-                        mobile10 = rawDigits;
-                    }
-                }
-
-                const dummyNumbers = [
-                    '1234567890', '0123456789', '9876543210', '8765432109', '7890123456',
-                    '9876598765', '1234512345', '9876512345', '9123456780', '9898989898',
-                    '9797979797', '9696969696', '9595959595', '9191919191'
-                ];
+                const isForeignIntlPhone = phoneVal.startsWith('+') && !phoneVal.startsWith('+91');
 
                 if (!phoneVal) {
                     this.errors.phone = 'Mobile number is required for courier delivery.';
-                } else if (mobile10.length !== 10) {
-                    this.errors.phone = 'Please enter a valid 10-digit mobile number.';
-                } else if (!/^[6-9]/.test(mobile10)) {
-                    this.errors.phone = 'Please enter a valid mobile number starting with 6, 7, 8, or 9.';
-                } else if (/(.)\1{5,}/.test(mobile10) || dummyNumbers.includes(mobile10)) {
-                    this.errors.phone = 'Please provide a genuine, reachable contact number for courier coordination.';
+                } else if (isForeignIntlPhone) {
+                    const intlDigits = phoneVal.replace(/[^0-9]/g, '');
+                    if (intlDigits.length < 7 || intlDigits.length > 15 || /(.)\1{5,}/.test(intlDigits)) {
+                        this.errors.phone = 'Please provide a valid international phone number with country code.';
+                    }
+                } else {
+                    let mobile10 = '';
+                    if (phoneVal.startsWith('+91')) {
+                        mobile10 = phoneVal.substring(3).replace(/[^0-9]/g, '');
+                    } else {
+                        const rawDigits = phoneVal.replace(/[^0-9]/g, '');
+                        if (rawDigits.length === 12 && rawDigits.startsWith('91')) {
+                            mobile10 = rawDigits.substring(2);
+                        } else if (rawDigits.length === 11 && rawDigits.startsWith('0')) {
+                            mobile10 = rawDigits.substring(1);
+                        } else {
+                            mobile10 = rawDigits;
+                        }
+                    }
+
+                    const dummyNumbers = [
+                        '1234567890', '0123456789', '9876543210', '8765432109', '7890123456',
+                        '9876598765', '1234512345', '9876512345', '9123456780', '9898989898',
+                        '9797979797', '9696969696', '9595959595', '9191919191'
+                    ];
+
+                    if (mobile10.length !== 10) {
+                        this.errors.phone = 'Please enter a valid 10-digit mobile number.';
+                    } else if (!/^[6-9]/.test(mobile10)) {
+                        this.errors.phone = 'Please enter a valid mobile number starting with 6, 7, 8, or 9.';
+                    } else if (/(.)\1{5,}/.test(mobile10) || dummyNumbers.includes(mobile10)) {
+                        this.errors.phone = 'Please provide a genuine, reachable contact number for courier coordination.';
+                    }
                 }
 
                 if (Object.keys(this.errors).length === 0) {
@@ -279,8 +285,8 @@
          }">
 
         <!-- Title Header -->
-        <div class="mb-8">
-            <h1 class="font-editorial text-5xl sm:text-6xl text-[#1C1917] font-light">Checkout.</h1>
+        <div class="mb-5 sm:mb-6">
+            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[36px] text-[#1C1917] font-light">Checkout.</h1>
         </div>
 
         @if(session('error'))
@@ -636,10 +642,10 @@
                                             <span>UPI / QR</span>
                                         </div>
                                         <div class="p-2.5 sm:p-3 bg-[#FAF8F5] rounded-xl border border-[#EBE6DD] flex items-center justify-center">
-                                            <span>VISA / MC / RUPAY</span>
+                                            <span>VISA / MC / AMEX</span>
                                         </div>
                                         <div class="p-2.5 sm:p-3 bg-[#FAF8F5] rounded-xl border border-[#EBE6DD] flex items-center justify-center">
-                                            <span>NETBANKING</span>
+                                            <span>NETBANKING / RUPAY</span>
                                         </div>
                                     </div>
                                 </div>
@@ -650,7 +656,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                     </svg>
                                     <span>
-                                        256-bit SSL encrypted Razorpay Checkout will open to complete your payment safely. No card or UPI details are stored on our servers.
+                                        256-bit SSL encrypted Razorpay Checkout will open in <strong>{{ currency_info()['code'] ?? 'INR' }}</strong>. International Visa, Mastercard &amp; Amex cards are supported (your card issuer may apply standard FX conversion if billed in another currency). No card or UPI details are stored on our servers.
                                     </span>
                                 </div>
                             </div>
