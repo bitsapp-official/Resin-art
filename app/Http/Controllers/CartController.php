@@ -15,46 +15,20 @@ class CartController extends Controller
         return Cart::current();
     }
 
-    public function index()
+    private function prepareProductOptions(Product $product, array $options): array
     {
-        $cart = $this->getCart();
-        $cart->load('items.product');
+        $hasCenterDiamonds = $product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options);
+        $hasSideDiamonds = $product->side_diamond_carat_weight > 0;
+        $hasAnyDiamonds = $hasCenterDiamonds || $hasSideDiamonds || $product->side_diamond_fixed_value > 0;
 
-        return view('cart.index', compact('cart'));
-    }
-
-    public function add(Request $request)
-    {
-        $request->validate([
-            'product_id'            => ['required', 'exists:products,id'],
-            'quantity'              => ['nullable', 'integer', 'min:1', 'max:99'],
-            'options'               => ['nullable', 'array'],
-            'options.size'          => ['nullable', 'string', 'max:150'],
-            'options.gold_purity'   => ['nullable', 'string', 'max:100'],
-            'options.metal_color'     => ['nullable', 'string', 'max:100'],
-            'options.diamond_carat'   => ['nullable', 'string', 'max:100'],
-            'options.diamond_clarity' => ['nullable', 'string', 'max:100'],
-            'options.clarity'         => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $product = Product::published()->findOrFail($request->product_id);
-
-        if (!$product->is_available) {
-            if ($request->wantsJson() || $request->ajax() || $request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
-                return response()->json(['success' => false, 'message' => 'This piece is currently unavailable or sold out.'], 422);
-            }
-            return back()->with('error', 'This piece is currently unavailable or sold out.');
-        }
-
-        $quantity = (int) ($request->quantity ?? 1);
-        $options = $request->options ?? [];
-
-        // Auto-complete dynamic diamond and gold attributes if not explicitly passed
-        if ($product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options)) {
-            if (empty($options['diamond_carat'])) {
+        if ($hasAnyDiamonds) {
+            if ($hasCenterDiamonds && empty($options['diamond_carat']) && empty($options['carat'])) {
                 $options['diamond_carat'] = !empty($product->diamond_carat_options)
                     ? $product->diamond_carat_options[0]
                     : ($product->diamond_carat_weight . ' ct');
+            }
+            if ($hasSideDiamonds && empty($options['side_diamond_carat'])) {
+                $options['side_diamond_carat'] = $product->side_diamond_carat_weight . ' ct';
             }
             if (empty($options['diamond_clarity']) && empty($options['clarity'])) {
                 $clarities = $product->diamond_clarities;
@@ -76,6 +50,44 @@ class CartController extends Controller
                 $options['size'] = $defaultSize;
             }
         }
+
+        return $options;
+    }
+
+    public function index()
+    {
+        $cart = $this->getCart();
+        $cart->load('items.product');
+
+        return view('cart.index', compact('cart'));
+    }
+
+    public function add(Request $request)
+    {
+        $request->validate([
+            'product_id'            => ['required', 'exists:products,id'],
+            'quantity'              => ['nullable', 'integer', 'min:1', 'max:99'],
+            'options'               => ['nullable', 'array'],
+            'options.size'          => ['nullable', 'string', 'max:150'],
+            'options.gold_purity'   => ['nullable', 'string', 'max:100'],
+            'options.metal_color'     => ['nullable', 'string', 'max:100'],
+            'options.diamond_carat'      => ['nullable', 'string', 'max:100'],
+            'options.side_diamond_carat' => ['nullable', 'string', 'max:100'],
+            'options.diamond_clarity'    => ['nullable', 'string', 'max:100'],
+            'options.clarity'            => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $product = Product::published()->findOrFail($request->product_id);
+
+        if (!$product->is_available) {
+            if ($request->wantsJson() || $request->ajax() || $request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+                return response()->json(['success' => false, 'message' => 'This piece is currently unavailable or sold out.'], 422);
+            }
+            return back()->with('error', 'This piece is currently unavailable or sold out.');
+        }
+
+        $quantity = (int) ($request->quantity ?? 1);
+        $options = $this->prepareProductOptions($product, $request->options ?? []);
 
         // AUTHORITATIVE PRICING CALCULATION (SECURITY ENFORCED):
         // Derive exact bullion/variant price strictly server-side using BullionPricingService
@@ -153,9 +165,10 @@ class CartController extends Controller
             'options.size'          => ['nullable', 'string', 'max:150'],
             'options.gold_purity'   => ['nullable', 'string', 'max:100'],
             'options.metal_color'     => ['nullable', 'string', 'max:100'],
-            'options.diamond_carat'   => ['nullable', 'string', 'max:100'],
-            'options.diamond_clarity' => ['nullable', 'string', 'max:100'],
-            'options.clarity'         => ['nullable', 'string', 'max:100'],
+            'options.diamond_carat'      => ['nullable', 'string', 'max:100'],
+            'options.side_diamond_carat' => ['nullable', 'string', 'max:100'],
+            'options.diamond_clarity'    => ['nullable', 'string', 'max:100'],
+            'options.clarity'            => ['nullable', 'string', 'max:100'],
         ]);
 
         $product = Product::published()->findOrFail($request->product_id);
@@ -165,35 +178,7 @@ class CartController extends Controller
         }
 
         $quantity = (int) ($request->quantity ?? 1);
-        $options  = $request->options ?? [];
-
-        // Auto-complete dynamic diamond and gold attributes if not explicitly passed
-        if ($product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options)) {
-            if (empty($options['diamond_carat'])) {
-                $options['diamond_carat'] = !empty($product->diamond_carat_options)
-                    ? $product->diamond_carat_options[0]
-                    : ($product->diamond_carat_weight . ' ct');
-            }
-            if (empty($options['diamond_clarity']) && empty($options['clarity'])) {
-                $clarities = $product->diamond_clarities;
-                $options['diamond_clarity'] = !empty($clarities) ? $clarities[0] : 'VVS1';
-            }
-        }
-        if (!empty($product->diamond_color) && empty($options['diamond_color'])) {
-            $options['diamond_color'] = $product->diamond_color;
-        }
-        if (!empty($product->gold_purities) && empty($options['gold_purity'])) {
-            $options['gold_purity'] = $product->gold_purities[0];
-        }
-        if (!empty($product->metal_colors) && empty($options['metal_color'])) {
-            $options['metal_color'] = $product->metal_colors[0];
-        }
-        if (empty($options['size'])) {
-            $defaultSize = \App\Services\InvoiceFormattingService::resolveDefaultProductSize($product);
-            if ($defaultSize !== null) {
-                $options['size'] = $defaultSize;
-            }
-        }
+        $options  = $this->prepareProductOptions($product, $request->options ?? []);
 
         // SECURITY: Authoritative server-side price resolution
         $price = \App\Services\BullionPricingService::resolveItemPrice($product, $options);

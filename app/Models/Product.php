@@ -209,13 +209,53 @@ class Product extends Model
         return 0.0;
     }
 
+    public function getSideDiamondCaratWeightAttribute(): float
+    {
+        $attrs = $this->jewellery_attributes;
+        $raw = $attrs['side_diamond_carat'] ?? null;
+        if ($raw !== null && $raw !== '') {
+            if (is_numeric($raw)) {
+                return max(0.0, (float) $raw);
+            }
+            if (preg_match('/([\d\.]+)/', (string) $raw, $m)) {
+                return max(0.0, (float) $m[1]);
+            }
+        }
+        return 0.0;
+    }
+
+    public function getSideDiamondFixedValueAttribute(): float
+    {
+        $attrs = $this->jewellery_attributes;
+        $raw = $attrs['side_diamond_value'] ?? null;
+        if ($raw !== null && is_numeric($raw)) {
+            return max(0.0, (float) $raw);
+        }
+        return 0.0;
+    }
+
+    public function getTotalDiamondCaratWeightAttribute(): float
+    {
+        return round($this->diamond_carat_weight + $this->side_diamond_carat_weight, 3);
+    }
+
     public function getDiamondStoneValueAttribute(): float
     {
-        if ($this->diamond_carat_weight > 0) {
+        $centerCt = $this->diamond_carat_weight;
+        $sideCt = $this->side_diamond_carat_weight;
+        $sideFixed = $this->side_diamond_fixed_value;
+
+        if ($centerCt > 0 || $sideCt > 0 || $sideFixed > 0) {
             $clarities = $this->diamond_clarities;
             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-            $rate = \App\Services\BullionPricingService::getDiamondRateForClarity($firstClarity);
-            return round($this->diamond_carat_weight * $rate, 2);
+            $breakdown = \App\Services\BullionPricingService::calculateDiamondBreakdown(
+                $centerCt > 0 ? $centerCt : null,
+                $firstClarity,
+                null,
+                $sideCt > 0 ? $sideCt : null,
+                $sideFixed > 0 ? $sideFixed : null
+            );
+            return $breakdown['total_value'];
         }
 
         $attrs = $this->jewellery_attributes;
@@ -313,6 +353,8 @@ class Product extends Model
             }
 
             $diamondCarat = $this->diamond_carat_weight;
+            $sideCarat = $this->side_diamond_carat_weight;
+            $sideFixed = $this->side_diamond_fixed_value;
             $clarities = $this->diamond_clarities;
             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
@@ -326,7 +368,9 @@ class Product extends Model
                 null,
                 $this->profit_margin_percent,
                 $diamondCarat > 0 ? $diamondCarat : null,
-                $firstClarity
+                $firstClarity,
+                $sideCarat > 0 ? $sideCarat : null,
+                $sideFixed > 0 ? $sideFixed : null
             );
             return (float) $calc['final_price'];
         }
@@ -717,7 +761,7 @@ class Product extends Model
         if (!empty($attrs['diamond_clarities']) && is_array($attrs['diamond_clarities'])) {
             return array_values(array_filter($attrs['diamond_clarities']));
         }
-        if ($this->diamond_carat_weight > 0) {
+        if ($this->diamond_carat_weight > 0 || $this->side_diamond_carat_weight > 0) {
             return \App\Services\BullionPricingService::DIAMOND_CLARITIES;
         }
         return [];

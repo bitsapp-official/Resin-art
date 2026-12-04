@@ -44,8 +44,9 @@
                                         if(!empty($item->options['gold_purity'])) $optParts[] = $item->options['gold_purity'];
                                         if(!empty($item->options['metal_color'])) $optParts[] = $item->options['metal_color'];
                                         if(!empty($item->options['size'])) $optParts[] = $item->options['size'];
-                                        if(!empty($item->options['diamond_carat'])) $optParts[] = $item->options['diamond_carat'];
+                                        if(!empty($item->options['diamond_carat'])) $optParts[] = !empty($item->options['side_diamond_carat']) ? ('Center ' . $item->options['diamond_carat'] . ' + Side ' . $item->options['side_diamond_carat']) : $item->options['diamond_carat'];
                                         elseif(!empty($item->options['carat'])) $optParts[] = $item->options['carat'];
+                                        elseif(!empty($item->options['side_diamond_carat'])) $optParts[] = $item->options['side_diamond_carat'];
                                         if(!empty($item->options['diamond_clarity'])) $optParts[] = $item->options['diamond_clarity'];
                                         elseif(!empty($item->options['clarity'])) $optParts[] = $item->options['clarity'];
                                     @endphp

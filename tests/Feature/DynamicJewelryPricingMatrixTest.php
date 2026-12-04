@@ -965,6 +965,256 @@ class DynamicJewelryPricingMatrixTest extends TestCase
             ])
             ->assertSet('data.attributes.diamond_carat', 1.0);
     }
+
+    public function test_three_stone_or_halo_product_combines_selectable_center_carat_with_fixed_side_carat(): void
+    {
+        SiteSetting::set('gold_rate_18kt', '5700', 'general');
+        SiteSetting::set('diamond_rate_vvs1', '20000', 'general');
+        SiteSetting::set('diamond_rate_vs1', '12000', 'general');
+
+        $category = \App\Models\Category::create(['name' => 'Three Stone Rings', 'slug' => 'three-stone-rings', 'is_active' => true]);
+
+        $product = Product::create([
+            'name' => 'Imperial Three-Stone Trillion Solitaire Ring',
+            'slug' => 'imperial-three-stone-trillion-solitaire-ring',
+            'sku' => 'IMP-3ST-2026',
+            'category_id' => $category->id,
+            'price' => 100000,
+            'stock' => 5,
+            'inventory_type' => 'MADE_TO_ORDER',
+            'status' => 'published',
+            'attributes' => [
+                'pricing_mode' => 'dynamic',
+                'gold_weight_grams' => 4.0,
+                'making_charge' => 750,
+                'diamond_carat' => 1.0,
+                'diamond_carat_options' => ['1.00 ct', '2.00 ct', '3.00 ct', '5.00 ct'],
+                'side_diamond_carat' => 0.60,
+                'diamond_clarities' => ['VVS1', 'VS1'],
+                'gold_purities' => ['18KT Gold'],
+                'metal_colors' => ['Yellow Gold'],
+            ],
+        ]);
+
+        // Gold (4*5700=22800) + Making (4*750=3000) + Center (3.00*20000=60000) + Side (0.60*20000=12000) = 97800
+        // + 3% GST => round(97800 * 1.03) = 100734
+        $price3ct = BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold',
+            'diamond_carat' => '3.00 ct',
+            'diamond_clarity' => 'VVS1',
+        ]);
+        $this->assertEquals(100734.0, $price3ct);
+
+        // Switching clarity to VS1 scales BOTH center (3.00*12000) and fixed side (0.60*12000)
+        // Subtotal: 22800 + 3000 + 36000 + 7200 = 69000 -> * 1.03 = 71070
+        $price3ctVs1 = BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold',
+            'diamond_carat' => '3.00 ct',
+            'diamond_clarity' => 'VS1',
+        ]);
+        $this->assertEquals(71070.0, $price3ctVs1);
+
+        // Storefront renders sideDiamondCarat config and specification breakdown
+        $response = $this->get(route('shop.show', $product->slug));
+        $response->assertStatus(200);
+        $response->assertSee('sideDiamondCarat: 0.6', false);
+        $response->assertSee('Center Diamond Size');
+        $response->assertSee('0.6 ct (Fixed)');
+
+        // Cart addition enriches side_diamond_carat and computes exact combined price
+        $this->post('/cart/add', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'options' => [
+                'gold_purity' => '18KT Gold',
+                'metal_color' => 'Yellow Gold',
+                'diamond_carat' => '3.00 ct',
+                'diamond_clarity' => 'VVS1',
+            ],
+        ])->assertRedirect();
+
+        $cartItem = \App\Models\Cart::current()->items()->first();
+        $this->assertNotNull($cartItem);
+        $this->assertEquals(100734.0, (float) $cartItem->price);
+        $this->assertEquals('0.6 ct', $cartItem->options['side_diamond_carat'] ?? null);
+    }
+
+    public function test_three_stone_with_fixed_side_cost_override_keeps_side_cost_constant_across_clarities(): void
+    {
+        SiteSetting::set('gold_rate_18kt', '5700', 'general');
+        SiteSetting::set('diamond_rate_vvs1', '20000', 'general');
+        SiteSetting::set('diamond_rate_moissanite', '3000', 'general');
+
+        $category = \App\Models\Category::create(['name' => 'Halo Rings', 'slug' => 'halo-rings', 'is_active' => true]);
+
+        $product = Product::create([
+            'name' => 'Royal Halo Solitaire with Fixed Pavé Cost',
+            'slug' => 'royal-halo-fixed-pave-cost',
+            'category_id' => $category->id,
+            'price' => 80000,
+            'stock' => 5,
+            'inventory_type' => 'MADE_TO_ORDER',
+            'status' => 'published',
+            'attributes' => [
+                'pricing_mode' => 'dynamic',
+                'gold_weight_grams' => 4.0,
+                'making_charge' => 750,
+                'diamond_carat' => 2.0,
+                'diamond_carat_options' => ['2.00 ct', '4.00 ct'],
+                'side_diamond_carat' => 0.45,
+                'side_diamond_value' => 15000, // Flat ₹15,000 fixed melee cost regardless of center clarity
+                'diamond_clarities' => ['VVS1', 'Moissanite'],
+                'gold_purities' => ['18KT Gold'],
+            ],
+        ]);
+
+        // VVS1 2.00 ct: Gold 22800 + Making 3000 + Center (2*20000=40000) + Fixed Side (15000) = 80800 -> * 1.03 = 83224
+        $vvsPrice = BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold',
+            'diamond_carat' => '2.00 ct',
+            'diamond_clarity' => 'VVS1',
+        ]);
+        $this->assertEquals(83224.0, $vvsPrice);
+
+        // Moissanite 2.00 ct: Center drops to 2*3000=6000, Fixed Side stays 15000!
+        // Subtotal = 22800 + 3000 + 6000 + 15000 = 46800 -> * 1.03 = 48204
+        $moisPrice = BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold',
+            'diamond_carat' => '2.00 ct',
+            'diamond_clarity' => 'Moissanite',
+        ]);
+        $this->assertEquals(48204.0, $moisPrice);
+    }
+
+    public function test_cluster_or_pave_fixed_multi_stone_jewellery_calculates_without_center_carat_options(): void
+    {
+        SiteSetting::set('gold_rate_18kt', '5700', 'general');
+        SiteSetting::set('diamond_rate_vvs1', '20000', 'general');
+        SiteSetting::set('diamond_rate_vs1', '12000', 'general');
+
+        $category = \App\Models\Category::create(['name' => 'Cluster Rings & Pendants', 'slug' => 'cluster-jewels', 'is_active' => true]);
+
+        // e.g. Double-Halo Cluster Ring, Tennis Bracelet, or Pavé Pendant with NO center 1-5ct options
+        $product = Product::create([
+            'name' => 'Mirage Double Halo Split Shank Cluster Ring',
+            'slug' => 'mirage-double-halo-cluster-ring',
+            'category_id' => $category->id,
+            'price' => 50000,
+            'stock' => 5,
+            'inventory_type' => 'MADE_TO_ORDER',
+            'status' => 'published',
+            'attributes' => [
+                'pricing_mode' => 'dynamic',
+                'gold_weight_grams' => 3.5,
+                'making_charge' => 800,
+                'diamond_carat' => 0,
+                'diamond_carat_options' => [],
+                'side_diamond_carat' => 1.25,
+                'diamond_clarities' => ['VVS1', 'VS1'],
+                'gold_purities' => ['18KT Gold'],
+                'metal_colors' => ['Yellow Gold', 'White Gold'],
+            ],
+        ]);
+
+        // Gold (3.5*5700=19950) + Making (3.5*800=2800) + Fixed Cluster (1.25*20000=25000) = 47750 -> * 1.03 = 49182.5 -> 49183
+        $this->assertEquals(49183.0, (float) $product->effective_price);
+
+        // Clarity VS1: Gold 19950 + Making 2800 + Cluster (1.25*12000=15000) = 37750 -> * 1.03 = 38882.5 -> 38883
+        $vs1Price = BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold',
+            'diamond_clarity' => 'VS1',
+        ]);
+        $this->assertEquals(38883.0, $vs1Price);
+
+        // Storefront shows Total Diamond Weight (1.25 ct) and Clarity selector cleanly
+        $response = $this->get(route('shop.show', $product->slug));
+        $response->assertStatus(200);
+        $response->assertSee('TOTAL DIAMOND WEIGHT');
+        $response->assertSee('1.25 ct');
+
+        // Cart addition stores clarity + total fixed carat accurately
+        $this->post('/cart/add', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'options' => [
+                'gold_purity' => '18KT Gold',
+                'metal_color' => 'Yellow Gold',
+                'diamond_clarity' => 'VS1',
+            ],
+        ])->assertRedirect();
+
+        $cartItem = \App\Models\Cart::current()->items()->first();
+        $this->assertNotNull($cartItem);
+        $this->assertEquals(38883.0, (float) $cartItem->price);
+        $this->assertNull($cartItem->options['diamond_carat'] ?? null);
+        $this->assertEquals('1.25 ct', $cartItem->options['side_diamond_carat'] ?? null);
+        $this->assertEquals('VS1', $cartItem->options['diamond_clarity'] ?? null);
+    }
+
+    public function test_admin_product_form_requires_center_diamond_or_fixed_diamond_weight_when_clarities_selected(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin-req@solitairefinejewels.com',
+            'is_admin' => true,
+        ]);
+
+        $this->actingAs($admin, 'admin');
+
+        $category = \App\Models\Category::create(['name' => 'Solitaires', 'slug' => 'solitaires-req', 'is_active' => true]);
+
+        // 1. Blank diamond_carat triggers required error
+        \Livewire\Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name' => 'Validation Test Ring',
+                'slug' => 'validation-test-ring',
+                'category_id' => $category->id,
+                'attributes' => [
+                    'gold_weight_grams' => 3.5,
+                    'making_charge' => 750,
+                    'diamond_carat' => null,
+                    'diamond_clarities' => ['VVS1'],
+                    'gold_purities' => ['18KT Gold'],
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['attributes.diamond_carat' => 'required']);
+
+        // 2. Center=0 & Fixed=0 with VVS1 checked is blocked so diamond rings aren't mispriced at gold-only rate
+        \Livewire\Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name' => 'Missing Diamond Weight Ring',
+                'slug' => 'missing-diamond-weight-ring',
+                'category_id' => $category->id,
+                'attributes' => [
+                    'gold_weight_grams' => 3.5,
+                    'making_charge' => 750,
+                    'diamond_carat' => 0,
+                    'side_diamond_carat' => 0,
+                    'diamond_clarities' => ['VVS1'],
+                    'gold_purities' => ['18KT Gold'],
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['attributes.diamond_carat']);
+
+        // 3. Center=0 with Fixed=1.25 (Cluster ring) saves cleanly with zero errors
+        \Livewire\Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name' => 'Valid Cluster Pavé Ring',
+                'slug' => 'valid-cluster-pave-ring',
+                'category_id' => $category->id,
+                'attributes' => [
+                    'gold_weight_grams' => 3.5,
+                    'making_charge' => 750,
+                    'diamond_carat' => 0,
+                    'side_diamond_carat' => 1.25,
+                    'diamond_clarities' => ['VVS1'],
+                    'gold_purities' => ['18KT Gold'],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+    }
 }
 
 

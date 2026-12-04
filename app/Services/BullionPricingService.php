@@ -102,6 +102,49 @@ class BullionPricingService
     }
 
     /**
+     * Calculate diamond cost combining variable Center/Primary carat and optional Fixed Side/Pavé stones.
+     *
+     * @return array{clarity_rate: float, center_value: float, side_value: float, total_value: float}
+     */
+    public static function calculateDiamondBreakdown(
+        ?float $centerCarat,
+        string $clarity = 'VVS1',
+        ?array $rates = null,
+        ?float $sideCarat = null,
+        ?float $sideFixedValue = null,
+        float $fallbackManualValue = 0.0
+    ): array {
+        $rates = $rates ?? self::getRates();
+        $clarityRate = self::getDiamondRateForClarity($clarity ?: 'VVS1', $rates);
+
+        $hasCenterCarat = $centerCarat !== null && $centerCarat > 0;
+        $hasSideCarat = $sideCarat !== null && $sideCarat > 0;
+        $hasSideFixed = $sideFixedValue !== null && $sideFixedValue > 0;
+
+        if (!$hasCenterCarat && !$hasSideCarat && !$hasSideFixed) {
+            $manual = round(max(0.0, $fallbackManualValue), 2);
+            return [
+                'clarity_rate' => $clarityRate,
+                'center_value' => $manual,
+                'side_value'   => 0.0,
+                'total_value'  => $manual,
+            ];
+        }
+
+        $centerVal = $hasCenterCarat ? round($centerCarat * $clarityRate, 2) : 0.0;
+        $sideVal = $hasSideFixed
+            ? round($sideFixedValue, 2)
+            : ($hasSideCarat ? round($sideCarat * $clarityRate, 2) : 0.0);
+
+        return [
+            'clarity_rate' => $clarityRate,
+            'center_value' => $centerVal,
+            'side_value'   => $sideVal,
+            'total_value'  => round($centerVal + $sideVal, 2),
+        ];
+    }
+
+    /**
      * Calculate strike-through MRP from a selling price using per-product Cut Price %,
      * falling back to legacy fixed common_cut_price or default markup when unset.
      */
@@ -243,7 +286,9 @@ class BullionPricingService
         ?float $explicitWeightGrams = null,
         ?float $profitMarginPercent = 0.0,
         ?float $diamondCaratWeight = null,
-        ?string $diamondClarity = null
+        ?string $diamondClarity = null,
+        ?float $sideDiamondCarat = null,
+        ?float $sideDiamondFixedValue = null
     ): array {
         $rates = self::getRates();
 
@@ -261,16 +306,18 @@ class BullionPricingService
         $goldValue = round($finalGoldWeight * $karatGoldRate, 2);
         $makingValue = round($finalGoldWeight * $makingChargePerGram, 2);
 
-        // Dynamic Diamond Calculation:
-        // If diamond carat weight is provided (> 0), compute diamond value as: diamondCaratWeight * clarity_rate
-        $clarityRate = null;
-        if ($diamondCaratWeight !== null && $diamondCaratWeight > 0) {
-            $clarity = $diamondClarity ?: 'VVS1';
-            $clarityRate = self::getDiamondRateForClarity($clarity, $rates);
-            $diamondValue = round($diamondCaratWeight * $clarityRate, 2);
-        } else {
-            $diamondValue = round($diamondStoneValue, 2);
-        }
+        // Dynamic Diamond Calculation (Center/Primary Stone + optional Fixed Side/Pavé Stones):
+        $clarity = $diamondClarity ?: 'VVS1';
+        $diamondBreakdown = self::calculateDiamondBreakdown(
+            $diamondCaratWeight,
+            $clarity,
+            $rates,
+            $sideDiamondCarat,
+            $sideDiamondFixedValue,
+            $diamondStoneValue
+        );
+        $clarityRate = ($diamondCaratWeight > 0 || $sideDiamondCarat > 0) ? $diamondBreakdown['clarity_rate'] : null;
+        $diamondValue = $diamondBreakdown['total_value'];
 
         $subtotal = round($goldValue + $makingValue + $diamondValue, 2);
         $gstAmount = round($subtotal * 0.03, 2);
@@ -294,6 +341,9 @@ class BullionPricingService
             'making_charge_per_gram' => $makingChargePerGram,
             'making_value'           => $makingValue,
             'diamond_stone_value'    => $diamondValue,
+            'center_diamond_value'   => $diamondBreakdown['center_value'],
+            'side_diamond_value'     => $diamondBreakdown['side_value'],
+            'side_diamond_carat'     => $sideDiamondCarat,
             'diamond_carat_weight'   => $diamondCaratWeight,
             'diamond_clarity'        => $diamondClarity,
             'diamond_clarity_rate'   => $clarityRate,
@@ -509,14 +559,20 @@ class BullionPricingService
         $selectedPurity = $options['gold_purity'] ?? null;
         $selectedClarity = $options['diamond_clarity'] ?? ($options['clarity'] ?? null);
         $selectedCaratOption = $options['diamond_carat'] ?? ($options['carat'] ?? null);
+        $hasCenterConfig = $product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options);
         $diamondCarat = $product->diamond_carat_weight;
-        if (!empty($selectedCaratOption)) {
+        if ($hasCenterConfig && !empty($selectedCaratOption)) {
             if (is_numeric($selectedCaratOption) && (float) $selectedCaratOption > 0) {
                 $diamondCarat = (float) $selectedCaratOption;
             } elseif (preg_match('/([\d\.]+)/', (string) $selectedCaratOption, $m)) {
                 $diamondCarat = (float) $m[1];
             }
+        } elseif (!$hasCenterConfig) {
+            $diamondCarat = 0.0;
         }
+
+        $sideCarat = $product->side_diamond_carat_weight;
+        $sideFixedVal = $product->side_diamond_fixed_value;
 
         $isDynamic = ($product->base_gold_weight > 0
             && ($product->attributes['pricing_mode'] ?? '') === 'dynamic'
@@ -527,8 +583,8 @@ class BullionPricingService
             $purity = $selectedPurity ?: ($purities[0] ?? '18KT Gold');
             $pLower = strtolower($purity);
 
-            // 1. If size is selected AND diamond carat is not dynamic, check precalculated size_variants matrix first
-            if (!empty($selectedSize) && $diamondCarat <= 0) {
+            // 1. If size is selected AND neither center nor side diamond is dynamically calculated, check precalculated size_variants matrix first
+            if (!empty($selectedSize) && $diamondCarat <= 0 && $sideCarat <= 0 && $sideFixedVal <= 0) {
                 $sizeVariants = (array) ($product->attributes['size_variants'] ?? []);
                 foreach ($sizeVariants as $variant) {
                     if (($variant['size'] ?? '') === $selectedSize) {
@@ -580,7 +636,9 @@ class BullionPricingService
                 $explicitWeight,
                 $profitMargin,
                 $diamondCarat > 0 ? $diamondCarat : null,
-                $clarityToUse
+                $clarityToUse,
+                $sideCarat > 0 ? $sideCarat : null,
+                $sideFixedVal > 0 ? $sideFixedVal : null
             );
 
             return (float) $calc['final_price'];

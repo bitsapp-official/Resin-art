@@ -716,6 +716,8 @@
                 makingChargePerGram: Number(config.makingChargePerGram) || 0,
                 diamondStoneValue: Number(config.diamondStoneValue) || 0,
                 diamondCarat: Number(config.diamondCarat) || 0,
+                sideDiamondCarat: Number(config.sideDiamondCarat) || 0,
+                sideDiamondFixedValue: Number(config.sideDiamondFixedValue) || 0,
                 diamondCaratOptions: config.diamondCaratOptions || [],
                 selectedCaratOption: config.selectedCaratOption || (config.diamondCaratOptions && config.diamondCaratOptions.length > 0 ? config.diamondCaratOptions[0] : (config.diamondCarat > 0 ? config.diamondCarat + ' ct' : '')),
                 diamondClarities: config.diamondClarities || [],
@@ -727,12 +729,24 @@
                 cutPricePercent: Number(config.cutPricePercent) || 0,
                 regularPrice: Number(config.regularPrice) || 0,
 
-                get activeDiamondCarat() {
+                get activeCenterCarat() {
                     if (this.selectedCaratOption) {
                         const m = String(this.selectedCaratOption).match(/([\d\.]+)/);
                         if (m) return parseFloat(m[1]);
                     }
                     return this.diamondCarat || 0;
+                },
+
+                get activeTotalDiamondCarat() {
+                    return Math.round(((this.activeCenterCarat || 0) + (this.sideDiamondCarat || 0)) * 1000) / 1000;
+                },
+
+                get activeDiamondCarat() {
+                    return this.activeTotalDiamondCarat;
+                },
+
+                get hasAnyDiamonds() {
+                    return this.activeTotalDiamondCarat > 0 || (this.sideDiamondFixedValue > 0);
                 },
 
                 getDiamondRate(clarity) {
@@ -798,10 +812,16 @@
                         const goldVal = Math.round(finalWeight * karatRate * 100) / 100;
                         const makingVal = Math.round(finalWeight * this.makingChargePerGram * 100) / 100;
                         let stoneVal = Math.round(this.diamondStoneValue * 100) / 100;
-                        const currentCarat = this.activeDiamondCarat;
-                        if (currentCarat > 0) {
+                        const centerCt = this.activeCenterCarat;
+                        const sideCt = Number(this.sideDiamondCarat) || 0;
+                        const sideFixed = Number(this.sideDiamondFixedValue) || 0;
+                        if (centerCt > 0 || sideCt > 0 || sideFixed > 0) {
                             const stoneRate = this.getDiamondRate(this.selectedClarity);
-                            stoneVal = Math.round(currentCarat * stoneRate * 100) / 100;
+                            const centerVal = centerCt > 0 ? Math.round(centerCt * stoneRate * 100) / 100 : 0;
+                            const sideVal = sideFixed > 0
+                                ? Math.round(sideFixed * 100) / 100
+                                : (sideCt > 0 ? Math.round(sideCt * stoneRate * 100) / 100 : 0);
+                            stoneVal = Math.round((centerVal + sideVal) * 100) / 100;
                         }
                         const subtotal = Math.round((goldVal + makingVal + stoneVal) * 100) / 100;
                         const gst = Math.round(subtotal * 0.03 * 100) / 100;
@@ -911,10 +931,13 @@
                     return (curr.format_pattern || '%s').replace('%s', numFormatted);
                 },
                 get whatsappOrderUrl() {
+                    const diamondSummary = this.activeCenterCarat > 0 && this.sideDiamondCarat > 0
+                        ? `Center ${this.selectedCaratOption || (this.activeCenterCarat + ' ct')} + Side ${this.sideDiamondCarat} ct (${this.activeTotalDiamondCarat} ct total)`
+                        : (this.selectedCaratOption || (this.activeTotalDiamondCarat + ' ct'));
                     let msg = `Hello, I would like to order / inquire about this piece:\n\n` +
                               `• Product: ${this.productTitle}\n` +
                               (this.productSku ? `• SKU: ${this.productSku}\n` : '') +
-                              (this.activeDiamondCarat > 0 ? `• Diamond: ${this.selectedCaratOption || (this.activeDiamondCarat + ' ct')} (${this.selectedClarity || 'VVS1'})\n` : '') +
+                              (this.hasAnyDiamonds ? `• Diamond: ${diamondSummary} (${this.selectedClarity || 'VVS1'})\n` : '') +
                               (this.selectedColor ? `• Metal Color: ${this.selectedColor}\n` : '') +
                               (this.selectedPurity ? `• Purity: ${this.selectedPurity}\n` : '') +
                               (this.selectedSize ? `• ${this.sizeLabel}: ${this.selectedSize}\n` : '') +
@@ -1036,6 +1059,8 @@
             makingChargePerGram: {{ (float) $product->making_charge_per_gram }},
             diamondStoneValue: {{ (float) $product->diamond_stone_value }},
             diamondCarat: {{ (float) $product->diamond_carat_weight }},
+            sideDiamondCarat: {{ (float) $product->side_diamond_carat_weight }},
+            sideDiamondFixedValue: {{ (float) $product->side_diamond_fixed_value }},
             diamondCaratOptions: @js($product->diamond_carat_options),
             selectedCaratOption: @js(request('carat') ?: (!empty($product->diamond_carat_options) ? $product->diamond_carat_options[0] : ($product->diamond_carat_weight > 0 ? $product->diamond_carat_weight . ' ct' : ''))),
             diamondClarities: @js($product->diamond_clarities),
@@ -1566,14 +1591,15 @@
                 </div>
 
 
-                {{-- 0. Diamond Size / Carat Selector (Dynamic Luxury Interface: 1.00 ct to 5.00 ct) --}}
+                {{-- 0. Diamond Size / Carat Selector (Center Stone Selector + Fixed Side Diamonds Breakdown) --}}
                 <template x-if="diamondCaratOptions && diamondCaratOptions.length > 1">
                     <div class="space-y-2">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             <p class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#1C1917]">
-                                DIAMOND SIZE <span class="font-normal text-[#8E877D] tracking-normal ml-1" x-text="selectedCaratOption ? '· ' + selectedCaratOption : ''"></span>
+                                <span x-text="sideDiamondCarat > 0 || sideDiamondFixedValue > 0 ? 'CENTER DIAMOND SIZE' : 'DIAMOND SIZE'"></span><span class="font-normal text-[#8E877D] tracking-normal ml-1" x-text="selectedCaratOption ? '· ' + selectedCaratOption : ''"></span>
                             </p>
-                            <span class="text-[10px] uppercase tracking-[0.16em] text-[#8E877D] font-medium" x-text="selectedCaratOption ? (selectedCaratOption + ' SOLITAIRE') : 'SOLITAIRE'"></span>
+                            <span class="text-[10px] uppercase tracking-[0.14em] text-[#8E877D] font-medium"
+                                  x-text="sideDiamondCarat > 0 ? ('Total: ' + activeTotalDiamondCarat + ' ct (Side: ' + sideDiamondCarat + ' ct Fixed)') : (selectedCaratOption ? (selectedCaratOption + ' SOLITAIRE') : 'SOLITAIRE')"></span>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <template x-for="cOpt in diamondCaratOptions" :key="cOpt">
@@ -1587,8 +1613,20 @@
                     </div>
                 </template>
 
-                {{-- 0.5 Diamond Clarity Selector (Dynamic Luxury Interface) --}}
-                <template x-if="activeDiamondCarat > 0 && diamondClarities && diamondClarities.length > 0">
+                {{-- 0.25 Fixed Multi-Stone / Cluster / Pavé Weight Pill (shown when no variable Center options exist) --}}
+                <template x-if="(!diamondCaratOptions || diamondCaratOptions.length <= 1) && activeTotalDiamondCarat > 0">
+                    <div class="flex items-center justify-between gap-2 flex-wrap py-1">
+                        <p class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#1C1917]">
+                            TOTAL DIAMOND WEIGHT
+                            <span class="font-normal text-[#8E877D] tracking-normal ml-1" x-text="'· ' + activeTotalDiamondCarat + ' ct'"></span>
+                        </p>
+                        <span class="text-[10px] uppercase tracking-[0.14em] text-[#8E877D] font-medium"
+                              x-text="(activeCenterCarat > 0 && sideDiamondCarat > 0) ? ('Center ' + activeCenterCarat + ' ct + Side ' + sideDiamondCarat + ' ct') : 'Fixed Multi-Stone / Certified Weight'"></span>
+                    </div>
+                </template>
+
+                {{-- 0.5 Diamond Clarity Selector (Dynamic Luxury Interface for Solitaires, Three-Stone, Cluster & Pavé) --}}
+                <template x-if="hasAnyDiamonds && diamondClarities && diamondClarities.length > 0">
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <p class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#1C1917]">
@@ -1755,11 +1793,14 @@
                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                             <input type="hidden" name="options[gold_purity]" :value="selectedPurity">
                             <input type="hidden" name="options[metal_color]" :value="selectedColor">
-                            <template x-if="activeDiamondCarat > 0 && selectedClarity">
+                            <template x-if="hasAnyDiamonds && selectedClarity">
                                 <input type="hidden" name="options[diamond_clarity]" :value="selectedClarity">
                             </template>
-                            <template x-if="activeDiamondCarat > 0">
-                                <input type="hidden" name="options[diamond_carat]" :value="selectedCaratOption || (activeDiamondCarat + ' ct')">
+                            <template x-if="activeCenterCarat > 0">
+                                <input type="hidden" name="options[diamond_carat]" :value="selectedCaratOption || (activeCenterCarat + ' ct')">
+                            </template>
+                            <template x-if="sideDiamondCarat > 0">
+                                <input type="hidden" name="options[side_diamond_carat]" :value="sideDiamondCarat + ' ct'">
                             </template>
                             <template x-if="selectedSize">
                                 <input type="hidden" name="options[size]" :value="selectedSize">
@@ -1814,11 +1855,14 @@
                             <input type="hidden" name="quantity" :value="qty">
                             <input type="hidden" name="options[gold_purity]" :value="selectedPurity">
                             <input type="hidden" name="options[metal_color]" :value="selectedColor">
-                            <template x-if="activeDiamondCarat > 0 && selectedClarity">
+                            <template x-if="hasAnyDiamonds && selectedClarity">
                                 <input type="hidden" name="options[diamond_clarity]" :value="selectedClarity">
                             </template>
-                            <template x-if="activeDiamondCarat > 0">
-                                <input type="hidden" name="options[diamond_carat]" :value="selectedCaratOption || (activeDiamondCarat + ' ct')">
+                            <template x-if="activeCenterCarat > 0">
+                                <input type="hidden" name="options[diamond_carat]" :value="selectedCaratOption || (activeCenterCarat + ' ct')">
+                            </template>
+                            <template x-if="sideDiamondCarat > 0">
+                                <input type="hidden" name="options[side_diamond_carat]" :value="sideDiamondCarat + ' ct'">
                             </template>
                             <template x-if="selectedSize">
                                 <input type="hidden" name="options[size]" :value="selectedSize">
@@ -2061,12 +2105,31 @@
                                         ];
                                     }
 
-                                    if ($product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options)) {
-                                        $firstCarat = !empty($product->diamond_carat_options) ? $product->diamond_carat_options[0] : ($product->diamond_carat_weight . ' ct');
+                                    if ($product->diamond_carat_weight > 0 && $product->side_diamond_carat_weight > 0) {
+                                        $firstCenter = !empty($product->diamond_carat_options) ? $product->diamond_carat_options[0] : ($product->diamond_carat_weight . ' ct');
+                                        $allSpecs[] = [
+                                            'label' => 'Center Diamond Size',
+                                            'is_alpine' => true,
+                                            'alpine_text' => "selectedCaratOption ? selectedCaratOption : (activeCenterCarat > 0 ? activeCenterCarat + ' ct' : '')",
+                                            'static_value' => $firstCenter,
+                                        ];
+                                        $allSpecs[] = [
+                                            'label' => 'Side / Pavé Diamonds',
+                                            'is_alpine' => false,
+                                            'static_value' => $product->side_diamond_carat_weight . ' ct (Fixed)',
+                                        ];
+                                        $allSpecs[] = [
+                                            'label' => 'Total Diamond Weight',
+                                            'is_alpine' => true,
+                                            'alpine_text' => "activeTotalDiamondCarat > 0 ? activeTotalDiamondCarat + ' ct' : ''",
+                                            'static_value' => $product->total_diamond_carat_weight . ' ct',
+                                        ];
+                                    } elseif ($product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options) || $product->side_diamond_carat_weight > 0) {
+                                        $firstCarat = !empty($product->diamond_carat_options) ? $product->diamond_carat_options[0] : ($product->total_diamond_carat_weight . ' ct');
                                         $allSpecs[] = [
                                             'label' => 'Diamond / Stone Weight',
                                             'is_alpine' => true,
-                                            'alpine_text' => "selectedCaratOption ? selectedCaratOption : (activeDiamondCarat > 0 ? activeDiamondCarat + ' ct' : '')",
+                                            'alpine_text' => "selectedCaratOption ? selectedCaratOption : (activeTotalDiamondCarat > 0 ? activeTotalDiamondCarat + ' ct' : '')",
                                             'static_value' => $firstCarat,
                                         ];
                                     } elseif (!empty($product->diamond_carat)) {

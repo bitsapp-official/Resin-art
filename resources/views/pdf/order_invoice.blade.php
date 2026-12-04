@@ -170,6 +170,10 @@
                                 $cWeight = $item->product_snapshot['diamond_carat'] ?? (!empty($item->product?->diamond_carat_options) ? $item->product->diamond_carat_options[0] : ($item->product?->diamond_carat_weight > 0 ? $item->product->diamond_carat_weight . ' ct' : ($item->product?->diamond_carat ?? null)));
                                 if ($cWeight) $opts['diamond_carat'] = $cWeight;
                             }
+                            if (empty($opts['side_diamond_carat'])) {
+                                $sWeight = $item->product_snapshot['side_diamond_carat'] ?? ($item->product?->side_diamond_carat_weight > 0 ? $item->product->side_diamond_carat_weight . ' ct' : null);
+                                if ($sWeight) $opts['side_diamond_carat'] = $sWeight;
+                            }
                             if (empty($opts['diamond_color'])) {
                                 $dColor = $item->product_snapshot['diamond_color'] ?? ($item->product?->diamond_color ?? null);
                                 if ($dColor) $opts['diamond_color'] = $dColor;
@@ -179,17 +183,20 @@
                                 if ($sVal) $opts['size'] = $sVal;
                             }
                             $sizeDisplayLabel = $item->product?->size_label ?: 'Size';
+                            $hasCenterSpec = !empty($opts['diamond_carat']) || !empty($opts['carat']);
+                            $hasSideSpec = !empty($opts['side_diamond_carat']);
 
                             $specPairs = [];
                             foreach ($opts as $k => $v) {
                                 $displayKey = match(strtolower((string) $k)) {
-                                    'gold_purity'     => 'Gold Purity',
-                                    'metal_color'     => 'Metal Tone',
-                                    'size'            => $sizeDisplayLabel,
-                                    'diamond_carat', 'carat' => 'Diamond Size',
+                                    'gold_purity'        => 'Gold Purity',
+                                    'metal_color'        => 'Metal Tone',
+                                    'size'               => $sizeDisplayLabel,
+                                    'diamond_carat', 'carat' => $hasSideSpec ? 'Center Diamond' : 'Diamond Size',
+                                    'side_diamond_carat' => $hasCenterSpec ? 'Side Diamonds' : 'Diamond Size',
                                     'diamond_clarity', 'clarity' => str_contains(strtolower((string)$v), 'moissanite') ? 'Center Stone' : 'Diamond Clarity',
-                                    'diamond_color'   => 'Diamond Color',
-                                    default           => ucfirst(str_replace('_', ' ', (string) $k)),
+                                    'diamond_color'      => 'Diamond Color',
+                                    default              => ucfirst(str_replace('_', ' ', (string) $k)),
                                 };
                                 $valStr = is_array($v) ? implode(', ', $v) : (string) $v;
                                 if (trim($valStr) !== '') {

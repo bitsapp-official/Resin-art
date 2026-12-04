@@ -296,10 +296,17 @@ class CheckoutController extends Controller
                     : CurrencyService::convert($authItem['unit_price'], $activeCurrency);
                 $itemLineTotal = round($itemPrice * $authItem['quantity'], 2);
 
-                $selectedCarat = $authItem['options']['diamond_carat'] ?? ($authItem['options']['carat'] ?? (!empty($prod->diamond_carat_options) ? $prod->diamond_carat_options[0] : ($prod->diamond_carat_weight > 0 ? $prod->diamond_carat_weight . ' ct' : $prod->diamond_carat)));
+                $hasCenter = $prod->diamond_carat_weight > 0 || !empty($prod->diamond_carat_options);
+                $selectedCarat = $hasCenter
+                    ? ($authItem['options']['diamond_carat'] ?? ($authItem['options']['carat'] ?? (!empty($prod->diamond_carat_options) ? $prod->diamond_carat_options[0] : ($prod->diamond_carat_weight . ' ct'))))
+                    : ($prod->diamond_carat ?: null);
+                $selectedSideCarat = $authItem['options']['side_diamond_carat'] ?? ($prod->side_diamond_carat_weight > 0 ? $prod->side_diamond_carat_weight . ' ct' : null);
                 $selectedClarity = $authItem['options']['diamond_clarity'] ?? ($authItem['options']['clarity'] ?? ($prod->diamond_clarities[0] ?? null));
                 if (!empty($selectedCarat)) {
                     $authItem['options']['diamond_carat'] = $selectedCarat;
+                }
+                if (!empty($selectedSideCarat)) {
+                    $authItem['options']['side_diamond_carat'] = $selectedSideCarat;
                 }
                 if (!empty($selectedClarity)) {
                     $authItem['options']['diamond_clarity'] = $selectedClarity;
@@ -315,20 +322,21 @@ class CheckoutController extends Controller
                     'subtotal'         => $itemLineTotal,
                     'options'          => $authItem['options'],
                     'product_snapshot' => [
-                        'name'            => $prod->name,
-                        'sku'             => $prod->sku,
-                        'slug'            => $prod->slug,
-                        'category'        => $prod->category?->name,
-                        'images'          => $prod->images,
-                        'color_images'    => $prod->color_images,
-                        'inventory_type'  => $prod->inventory_type,
-                        'options'         => $authItem['options'],
-                        'gold_purity'     => $authItem['options']['gold_purity'] ?? null,
-                        'metal_color'     => $authItem['options']['metal_color'] ?? null,
-                        'size'            => $authItem['options']['size'] ?? null,
-                        'diamond_carat'   => $selectedCarat,
-                        'diamond_clarity' => $selectedClarity,
-                        'diamond_color'   => $authItem['options']['diamond_color'] ?? $prod->diamond_color,
+                        'name'               => $prod->name,
+                        'sku'                => $prod->sku,
+                        'slug'               => $prod->slug,
+                        'category'           => $prod->category?->name,
+                        'images'             => $prod->images,
+                        'color_images'       => $prod->color_images,
+                        'inventory_type'     => $prod->inventory_type,
+                        'options'            => $authItem['options'],
+                        'gold_purity'        => $authItem['options']['gold_purity'] ?? null,
+                        'metal_color'        => $authItem['options']['metal_color'] ?? null,
+                        'size'               => $authItem['options']['size'] ?? null,
+                        'diamond_carat'      => $selectedCarat,
+                        'side_diamond_carat' => $selectedSideCarat,
+                        'diamond_clarity'    => $selectedClarity,
+                        'diamond_color'      => $authItem['options']['diamond_color'] ?? $prod->diamond_color,
                     ],
                 ]);
             }

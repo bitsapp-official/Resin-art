@@ -359,6 +359,7 @@
                     $size = $options['size'] ?? ($item->product_snapshot['size'] ?? \App\Services\InvoiceFormattingService::resolveDefaultProductSize($item->product));
                     $sizeLabelText = $item->product?->size_label ?: 'Size';
                     $diamondCarat = $options['diamond_carat'] ?? ($options['carat'] ?? ($item->product_snapshot['diamond_carat'] ?? (!empty($item->product?->diamond_carat_options) ? $item->product->diamond_carat_options[0] : ($item->product?->diamond_carat_weight > 0 ? $item->product->diamond_carat_weight . ' ct' : ($item->product?->diamond_carat ?? null)))));
+                    $sideDiamondCarat = $options['side_diamond_carat'] ?? ($item->product_snapshot['side_diamond_carat'] ?? ($item->product?->side_diamond_carat_weight > 0 ? $item->product->side_diamond_carat_weight . ' ct' : null));
                     $diamondClarity = $options['diamond_clarity'] ?? ($options['clarity'] ?? ($item->product_snapshot['diamond_clarity'] ?? null));
                     if (!$diamondClarity && $diamondCarat && $item->product) {
                         $pClars = $item->product->diamond_clarities;
@@ -457,8 +458,15 @@
 
                                     @if($diamondCarat)
                                         <div class="order-spec-chip" style="background: rgba(173, 149, 117, 0.12); border-color: rgba(173, 149, 117, 0.35);">
-                                            <span class="order-spec-label" style="color: #AD9575;">Diamond Size:</span>
+                                            <span class="order-spec-label" style="color: #AD9575;">{{ $sideDiamondCarat ? 'Center:' : 'Diamond Size:' }}</span>
                                             <span class="order-spec-val" style="color: #92754A; font-weight: 700;">{{ $diamondCarat }}</span>
+                                        </div>
+                                    @endif
+
+                                    @if($sideDiamondCarat)
+                                        <div class="order-spec-chip" style="background: rgba(173, 149, 117, 0.12); border-color: rgba(173, 149, 117, 0.35);">
+                                            <span class="order-spec-label" style="color: #AD9575;">Side Diamonds:</span>
+                                            <span class="order-spec-val" style="color: #92754A; font-weight: 700;">{{ $sideDiamondCarat }}</span>
                                         </div>
                                     @endif
 

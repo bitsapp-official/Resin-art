@@ -231,59 +231,101 @@ class ProductResource extends Resource
                         Forms\Components\Hidden::make('attributes.pricing_mode')
                             ->default('dynamic'),
 
-                        // 1. Dynamic Formula Parameters (Gold Weight FIRST, then Making Charge, Diamond Carat, Profit Margin %, Cut Price)
+                        // 1. Dynamic Formula Parameters (Clean Symmetric 3×2 Grid)
                         Forms\Components\Grid::make([
                             'default' => 1,
                             'sm' => 2,
-                            'lg' => 5,
+                            'lg' => 3,
                         ])
                             ->schema([
                                 Forms\Components\TextInput::make('attributes.gold_weight_grams')
                                     ->label('Approx. Gold Weight (gm)')
                                     ->numeric()
                                     ->step('any')
+                                    ->minValue(0.01)
                                     ->extraInputAttributes(['class' => '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none', 'inputmode' => 'decimal'])
                                     ->suffix('gm')
                                     ->required()
                                     ->placeholder('e.g. 2.50')
-                                    ->helperText('Benchmark gold weight in grams. Fixed across all sizes.')
+                                    ->helperText('Gold weight in grams across all sizes.')
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
-                                    ->columnSpan(['default' => 1, 'sm' => 1]),
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
 
                                 Forms\Components\TextInput::make('attributes.making_charge')
                                     ->label('Making / Wastage (₹ / gm)')
                                     ->numeric()
                                     ->step('any')
+                                    ->minValue(0)
                                     ->extraInputAttributes(['class' => '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none', 'inputmode' => 'decimal'])
                                     ->prefix('₹')
                                     ->required()
                                     ->placeholder('e.g. 750')
-                                    ->helperText('Per-gram craftsmanship fee added to gold weight.')
+                                    ->helperText('Per-gram making fee.')
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
-                                    ->columnSpan(['default' => 1, 'sm' => 1]),
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
 
                                 Forms\Components\TextInput::make('attributes.diamond_carat')
-                                    ->label('Total Diamond Weight (ct)')
+                                    ->label('Center Diamond (ct)')
                                     ->numeric()
                                     ->step('any')
+                                    ->minValue(0)
+                                    ->required()
+                                    ->extraInputAttributes(['class' => '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none', 'inputmode' => 'decimal'])
+                                    ->suffix('ct')
+                                    ->placeholder('e.g. 1.00 or 0')
+                                    ->rule(function (Forms\Get $get) {
+                                        return function (string $attribute, $value, \Closure $fail) use ($get) {
+                                            $centerCt = is_numeric($value) ? (float) $value : 0.0;
+                                            $sideCt = self::resolveSideDiamondCarat($get);
+                                            $options = self::resolveDiamondCaratOptions($get);
+                                            $clarities = array_values(array_filter((array) ($get('attributes.diamond_clarities') ?? [])));
+
+                                            if (!empty($options) && $centerCt <= 0) {
+                                                $fail('Center Diamond (ct) must be greater than 0 when Center Diamond size options are selected.');
+                                                return;
+                                            }
+
+                                            if (!empty($clarities) && $centerCt <= 0 && $sideCt <= 0) {
+                                                $fail('Enter Center Diamond (ct) or Fixed Diamond Weight (ct) above 0 (or uncheck Diamond Clarities for plain gold/silver).');
+                                            }
+                                        };
+                                    })
+                                    ->helperText(function (Forms\Get $get) {
+                                        $centerCt = self::resolveDiamondCarat($get);
+                                        $sideCt = self::resolveSideDiamondCarat($get);
+                                        if ($centerCt > 0 || $sideCt > 0) {
+                                            $val = self::resolveDiamondValue($get);
+                                            $clarities = self::resolveDiamondClarities($get);
+                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
+                                            $totalCt = round($centerCt + $sideCt, 3);
+                                            return "✓ ₹" . number_format($val) . " ({$totalCt} ct total · {$firstClarity})";
+                                        }
+                                        return 'Required: enter center ct (or 0 for plain / cluster-only).';
+                                    })
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
+
+                                Forms\Components\TextInput::make('attributes.side_diamond_carat')
+                                    ->label('Fixed Diamond Weight (ct)')
+                                    ->numeric()
+                                    ->step('any')
+                                    ->minValue(0)
+                                    ->nullable()
                                     ->extraInputAttributes(['class' => '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none', 'inputmode' => 'decimal'])
                                     ->suffix('ct')
                                     ->placeholder('0.00')
                                     ->helperText(function (Forms\Get $get) {
-                                        $carat = self::resolveDiamondCarat($get);
-                                        if ($carat > 0) {
-                                            $val = self::resolveDiamondValue($get);
+                                        $sideCt = self::resolveSideDiamondCarat($get);
+                                        if ($sideCt > 0) {
                                             $clarities = self::resolveDiamondClarities($get);
                                             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            return "✓ Auto-calculated diamond cost: ₹" . number_format($val) . " ({$firstClarity} base)";
+                                            $rate = \App\Services\BullionPricingService::getDiamondRateForClarity($firstClarity);
+                                            return "✓ +{$sideCt} ct (₹" . number_format(round($sideCt * $rate)) . " at {$firstClarity})";
                                         }
-                                        return 'Enter total diamond carat weight. Leave 0 for plain jewellery.';
+                                        return 'Optional side / cluster weight (0 if none).';
                                     })
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
-                                    ->columnSpan(['default' => 1, 'sm' => 1]),
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
 
                                 Forms\Components\TextInput::make('attributes.profit_margin_percent')
                                     ->label('Profit Margin (%)')
@@ -294,14 +336,10 @@ class ProductResource extends Resource
                                     ->placeholder('e.g. 5')
                                     ->helperText(function (Forms\Get $get) {
                                         $p = self::resolveProfitMargin($get);
-                                        if ($p > 0) {
-                                            return "✓ {$p}% profit margin added on total cost.";
-                                        }
-                                        return 'Profit margin percentage added on total cost.';
+                                        return $p > 0 ? "✓ +{$p}% profit added." : 'Profit % added on cost.';
                                     })
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
-                                    ->columnSpan(['default' => 1, 'sm' => 1]),
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
 
                                 Forms\Components\TextInput::make('attributes.cut_price_percent')
                                     ->label('Cut Price (% Strike MRP)')
@@ -314,17 +352,15 @@ class ProductResource extends Resource
                                     ->helperText(function (Forms\Get $get, ?\App\Models\Product $record) {
                                         $pct = self::resolveCutPricePercent($get);
                                         if ($pct > 0) {
-                                            return "✓ +{$pct}% strike MRP applied dynamically across all diamond sizes & purities.";
+                                            return "✓ +{$pct}% strike MRP active.";
                                         }
                                         $legacyCut = (float) ($record?->jewellery_attributes['common_cut_price'] ?? 0);
-                                        if ($legacyCut > 0) {
-                                            return 'Legacy fixed cut price ₹' . number_format($legacyCut) . ' is active. Enter a % above (e.g. 20) to auto-scale across all carats & purities.';
-                                        }
-                                        return 'Percentage added on selling price to display strike-through MRP across all diamond sizes & purities.';
+                                        return $legacyCut > 0
+                                            ? 'Legacy MRP ₹' . number_format($legacyCut) . ' active.'
+                                            : 'Strike-through MRP % across all sizes.';
                                     })
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
-                                    ->columnSpan(['default' => 1, 'sm' => 1]),
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
                             ]),
 
                         // 1.5 Diamond Size / Carat Options (Dynamic Customer Selection e.g. 1.00 ct to 5.00 ct)
@@ -355,8 +391,8 @@ class ProductResource extends Resource
                         ])->columnSpanFull(),
 
                         Forms\Components\TagsInput::make('attributes.diamond_carat_options')
-                            ->label('Available Diamond Sizes / Carat Weights for Customer')
-                            ->placeholder('e.g. 1.00 ct, 1.20 ct, 1.50 ct, 2.00 ct, 2.50 ct, 3.00 ct, 4.00 ct, 5.00 ct')
+                            ->label('Selectable Center Diamond Sizes for Customer (Optional)')
+                            ->placeholder('e.g. 1.00 ct, 1.50 ct, 2.00 ct, 2.50 ct, 3.00 ct, 4.00 ct, 5.00 ct')
                             ->suggestions([
                                 '1.00 ct',
                                 '1.20 ct',
@@ -367,7 +403,7 @@ class ProductResource extends Resource
                                 '4.00 ct',
                                 '5.00 ct',
                             ])
-                            ->helperText('Configure diamond carat sizes customers can select. You can add, change, or remove any custom carat weight (e.g. 1.00 ct to 5.00 ct). Price recalculates dynamically based on selected carat weight × daily clarity rate.')
+                            ->helperText('For solitaire / center-stone jewellery (rings, pendants, studs): add selectable center sizes. Leave empty for Cluster, Halo-Pavé, Eternity, or Tennis jewellery with fixed diamond weight.')
                             ->live()
                             ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 if (!empty($state) && is_array($state)) {
@@ -408,6 +444,8 @@ class ProductResource extends Resource
                                 '925 Silver'  => '925 Silver',
                             ])
                             ->columns(['default' => 2, 'sm' => 3, 'lg' => 5])
+                            ->required()
+                            ->minItems(1)
                             ->live()
                             ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set))
                             ->default(['14KT Gold', '18KT Gold', '22KT Gold'])
@@ -421,200 +459,11 @@ class ProductResource extends Resource
                             'lg'      => 5,
                         ])
                             ->schema([
-                                Forms\Components\TextInput::make('attributes.preview_10k')
-                                    ->label('10KT Sell Price (₹)')
-                                    ->prefix('₹')
-                                    ->readOnly()
-                                    ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
-                                    ->dehydrated(false)
-                                    ->placeholder('0')
-                                    ->visible(function (Forms\Get $get) {
-                                        $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
-                                        return in_array('10KT Gold', $purities, true);
-                                    })
-                                    ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w > 0) {
-                                            $m = self::resolveMakingCharge($get);
-                                            $d = self::resolveDiamondValue($get);
-                                            $p = self::resolveProfitMargin($get);
-                                            $carat = self::resolveDiamondCarat($get);
-                                            $clarities = self::resolveDiamondClarities($get);
-                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '10KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                            $component->state(number_format($c['final_price']));
-                                        }
-                                    })
-                                    ->formatStateUsing(function ($state, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w <= 0) return '';
-                                        $m = self::resolveMakingCharge($get);
-                                        $d = self::resolveDiamondValue($get);
-                                        $p = self::resolveProfitMargin($get);
-                                        $carat = self::resolveDiamondCarat($get);
-                                        $clarities = self::resolveDiamondClarities($get);
-                                        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                        $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '10KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                        return number_format($c['final_price']);
-                                    })
-                                    ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, '10KT Gold'))
-                                    ->columnSpan(1),
-
-                                Forms\Components\TextInput::make('attributes.preview_14k')
-                                    ->label('14KT Sell Price (₹)')
-                                    ->prefix('₹')
-                                    ->readOnly()
-                                    ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
-                                    ->dehydrated(false)
-                                    ->placeholder('0')
-                                    ->visible(function (Forms\Get $get) {
-                                        $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
-                                        return in_array('14KT Gold', $purities, true);
-                                    })
-                                    ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w > 0) {
-                                            $m = self::resolveMakingCharge($get);
-                                            $d = self::resolveDiamondValue($get);
-                                            $p = self::resolveProfitMargin($get);
-                                            $carat = self::resolveDiamondCarat($get);
-                                            $clarities = self::resolveDiamondClarities($get);
-                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '14KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                            $component->state(number_format($c['final_price']));
-                                        }
-                                    })
-                                    ->formatStateUsing(function ($state, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w <= 0) return '';
-                                        $m = self::resolveMakingCharge($get);
-                                        $d = self::resolveDiamondValue($get);
-                                        $p = self::resolveProfitMargin($get);
-                                        $carat = self::resolveDiamondCarat($get);
-                                        $clarities = self::resolveDiamondClarities($get);
-                                        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                        $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '14KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                        return number_format($c['final_price']);
-                                    })
-                                    ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, '14KT Gold'))
-                                    ->columnSpan(1),
-
-                                Forms\Components\TextInput::make('attributes.preview_18k')
-                                    ->label('18KT Sell Price (₹)')
-                                    ->prefix('₹')
-                                    ->readOnly()
-                                    ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
-                                    ->dehydrated(false)
-                                    ->placeholder('0')
-                                    ->visible(function (Forms\Get $get) {
-                                        $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
-                                        return in_array('18KT Gold', $purities, true);
-                                    })
-                                    ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w > 0) {
-                                            $m = self::resolveMakingCharge($get);
-                                            $d = self::resolveDiamondValue($get);
-                                            $p = self::resolveProfitMargin($get);
-                                            $carat = self::resolveDiamondCarat($get);
-                                            $clarities = self::resolveDiamondClarities($get);
-                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '18KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                            $component->state(number_format($c['final_price']));
-                                        }
-                                    })
-                                    ->formatStateUsing(function ($state, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w <= 0) return '';
-                                        $m = self::resolveMakingCharge($get);
-                                        $d = self::resolveDiamondValue($get);
-                                        $p = self::resolveProfitMargin($get);
-                                        $carat = self::resolveDiamondCarat($get);
-                                        $clarities = self::resolveDiamondClarities($get);
-                                        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                        $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '18KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                        return number_format($c['final_price']);
-                                    })
-                                    ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, '18KT Gold'))
-                                    ->columnSpan(1),
-
-                                Forms\Components\TextInput::make('attributes.preview_22k')
-                                    ->label('22KT Sell Price (₹)')
-                                    ->prefix('₹')
-                                    ->readOnly()
-                                    ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
-                                    ->dehydrated(false)
-                                    ->placeholder('0')
-                                    ->visible(function (Forms\Get $get) {
-                                        $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
-                                        return in_array('22KT Gold', $purities, true);
-                                    })
-                                    ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w > 0) {
-                                            $m = self::resolveMakingCharge($get);
-                                            $d = self::resolveDiamondValue($get);
-                                            $p = self::resolveProfitMargin($get);
-                                            $carat = self::resolveDiamondCarat($get);
-                                            $clarities = self::resolveDiamondClarities($get);
-                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '22KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                            $component->state(number_format($c['final_price']));
-                                        }
-                                    })
-                                    ->formatStateUsing(function ($state, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w <= 0) return '';
-                                        $m = self::resolveMakingCharge($get);
-                                        $d = self::resolveDiamondValue($get);
-                                        $p = self::resolveProfitMargin($get);
-                                        $carat = self::resolveDiamondCarat($get);
-                                        $clarities = self::resolveDiamondClarities($get);
-                                        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                        $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '22KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                        return number_format($c['final_price']);
-                                    })
-                                    ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, '22KT Gold'))
-                                    ->columnSpan(1),
-
-                                Forms\Components\TextInput::make('attributes.preview_silver')
-                                    ->label('925 Silver Sell Price (₹)')
-                                    ->prefix('₹')
-                                    ->readOnly()
-                                    ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
-                                    ->dehydrated(false)
-                                    ->placeholder('0')
-                                    ->visible(function (Forms\Get $get) {
-                                        $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
-                                        return in_array('925 Silver', $purities, true);
-                                    })
-                                    ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w > 0) {
-                                            $m = self::resolveMakingCharge($get);
-                                            $d = self::resolveDiamondValue($get);
-                                            $p = self::resolveProfitMargin($get);
-                                            $carat = self::resolveDiamondCarat($get);
-                                            $clarities = self::resolveDiamondClarities($get);
-                                            $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                            $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '925 Silver', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                            $component->state(number_format($c['final_price']));
-                                        }
-                                    })
-                                    ->formatStateUsing(function ($state, Forms\Get $get) {
-                                        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
-                                        if ($w <= 0) return '';
-                                        $m = self::resolveMakingCharge($get);
-                                        $d = self::resolveDiamondValue($get);
-                                        $p = self::resolveProfitMargin($get);
-                                        $carat = self::resolveDiamondCarat($get);
-                                        $clarities = self::resolveDiamondClarities($get);
-                                        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-                                        $c = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '925 Silver', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-                                        return number_format($c['final_price']);
-                                    })
-                                    ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, '925 Silver'))
-                                    ->columnSpan(1),
+                                self::makePurityPreviewField('attributes.preview_10k', '10KT Sell Price (₹)', '10KT Gold'),
+                                self::makePurityPreviewField('attributes.preview_14k', '14KT Sell Price (₹)', '14KT Gold'),
+                                self::makePurityPreviewField('attributes.preview_18k', '18KT Sell Price (₹)', '18KT Gold'),
+                                self::makePurityPreviewField('attributes.preview_22k', '22KT Sell Price (₹)', '22KT Gold'),
+                                self::makePurityPreviewField('attributes.preview_silver', '925 Silver Sell Price (₹)', '925 Silver'),
                             ]),
 
                         // 4. Piece Type: Multiple Sizes vs Single Piece
@@ -895,14 +744,17 @@ class ProductResource extends Resource
                     ->label('Diamond')
                     ->getStateUsing(function ($record) {
                         $opts = $record->diamond_carat_options;
+                        $sideSuffix = $record->side_diamond_carat_weight > 0
+                            ? ' + ' . $record->side_diamond_carat_weight . ' ct side'
+                            : '';
                         if (!empty($opts) && count($opts) > 1) {
-                            return count($opts) . ' Sizes (' . $opts[0] . ' - ' . end($opts) . ')';
+                            return count($opts) . ' Sizes (' . $opts[0] . ' - ' . end($opts) . ')' . $sideSuffix;
                         }
                         if (!empty($opts)) {
-                            return $opts[0];
+                            return $opts[0] . $sideSuffix;
                         }
-                        if ($record->diamond_carat_weight > 0) {
-                            return $record->diamond_carat_weight . ' ct';
+                        if ($record->total_diamond_carat_weight > 0) {
+                            return $record->total_diamond_carat_weight . ' ct';
                         }
                         return null;
                     })
@@ -1073,6 +925,35 @@ class ProductResource extends Resource
         return 0.0;
     }
 
+    public static function resolveSideDiamondCarat(Forms\Get $get): float
+    {
+        $val = $get('attributes.side_diamond_carat')
+            ?? $get('../../side_diamond_carat')
+            ?? $get('../../../attributes.side_diamond_carat')
+            ?? $get('../../attributes.side_diamond_carat')
+            ?? $get('data.attributes.side_diamond_carat', isAbsolute: true)
+            ?? $get('attributes.side_diamond_carat', isAbsolute: true);
+
+        if (is_numeric($val) && (float) $val > 0) return (float) $val;
+        if (!empty($val) && preg_match('/([\d\.]+)/', (string) $val, $m)) {
+            return max(0.0, (float) $m[1]);
+        }
+
+        return 0.0;
+    }
+
+    public static function resolveSideDiamondFixedValue(Forms\Get $get): float
+    {
+        $val = $get('attributes.side_diamond_value')
+            ?? $get('../../side_diamond_value')
+            ?? $get('../../../attributes.side_diamond_value')
+            ?? $get('../../attributes.side_diamond_value')
+            ?? $get('data.attributes.side_diamond_value', isAbsolute: true)
+            ?? $get('attributes.side_diamond_value', isAbsolute: true);
+
+        return max(0.0, (float) ($val ?: 0));
+    }
+
     public static function resolveDiamondClarities(Forms\Get $get): array
     {
         $val = $get('attributes.diamond_clarities')
@@ -1088,11 +969,20 @@ class ProductResource extends Resource
     public static function resolveDiamondValue(Forms\Get $get): float
     {
         $carat = self::resolveDiamondCarat($get);
-        if ($carat > 0) {
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
+
+        if ($carat > 0 || $sideCarat > 0 || $sideFixed > 0) {
             $clarities = self::resolveDiamondClarities($get);
             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
-            $rate = \App\Services\BullionPricingService::getDiamondRateForClarity($firstClarity);
-            return round($carat * $rate, 2);
+            $breakdown = \App\Services\BullionPricingService::calculateDiamondBreakdown(
+                $carat > 0 ? $carat : null,
+                $firstClarity,
+                null,
+                $sideCarat > 0 ? $sideCarat : null,
+                $sideFixed > 0 ? $sideFixed : null
+            );
+            return $breakdown['total_value'];
         }
 
         $val = $get('attributes.diamond_value')
@@ -1129,6 +1019,60 @@ class ProductResource extends Resource
         return max(0.0, (float) ($val ?: 0));
     }
 
+    /**
+     * Build a read-only purity sell price preview field backed by shared center + side diamond math.
+     */
+    public static function makePurityPreviewField(string $field, string $label, string $purity): Forms\Components\TextInput
+    {
+        return Forms\Components\TextInput::make($field)
+            ->label($label)
+            ->prefix('₹')
+            ->readOnly()
+            ->extraAttributes(['class' => '[&_.fi-input-wrp-addon]:!bg-transparent'])
+            ->dehydrated(false)
+            ->placeholder('0')
+            ->visible(function (Forms\Get $get) use ($purity) {
+                $purities = (array) ($get('attributes.gold_purities') ?? ['14KT Gold', '18KT Gold', '22KT Gold']);
+                return in_array($purity, $purities, true);
+            })
+            ->afterStateHydrated(function (Forms\Components\TextInput $component, Forms\Get $get) use ($purity) {
+                $formatted = self::resolvePreviewFormattedPrice($get, $purity);
+                if ($formatted !== '') {
+                    $component->state($formatted);
+                }
+            })
+            ->formatStateUsing(fn ($state, Forms\Get $get) => self::resolvePreviewFormattedPrice($get, $purity))
+            ->helperText(fn (Forms\Get $get) => self::buildPurityPreviewHelperText($get, $purity))
+            ->columnSpan(1);
+    }
+
+    public static function resolvePreviewFormattedPrice(Forms\Get $get, string $purity): string
+    {
+        $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
+        if ($w <= 0) {
+            return '';
+        }
+
+        $m = self::resolveMakingCharge($get);
+        $d = self::resolveDiamondValue($get);
+        $p = self::resolveProfitMargin($get);
+        $carat = self::resolveDiamondCarat($get);
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
+        $clarities = self::resolveDiamondClarities($get);
+        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
+
+        $c = \App\Services\BullionPricingService::calculateFinalPrice(
+            $w, $m, $d, $purity, null, null, $w, $p,
+            $carat > 0 ? $carat : null,
+            $firstClarity,
+            $sideCarat > 0 ? $sideCarat : null,
+            $sideFixed > 0 ? $sideFixed : null
+        );
+
+        return number_format($c['final_price']);
+    }
+
     public static function buildPurityPreviewHelperText(Forms\Get $get, string $purity): ?string
     {
         $w = (float) ($get('attributes.gold_weight_grams') ?? 0);
@@ -1140,11 +1084,17 @@ class ProductResource extends Resource
         $p = self::resolveProfitMargin($get);
         $cutPct = self::resolveCutPricePercent($get);
         $carat = self::resolveDiamondCarat($get);
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
         $clarities = self::resolveDiamondClarities($get);
         $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
         $c = \App\Services\BullionPricingService::calculateFinalPrice(
-            $w, $m, $d, $purity, null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity
+            $w, $m, $d, $purity, null, null, $w, $p,
+            $carat > 0 ? $carat : null,
+            $firstClarity,
+            $sideCarat > 0 ? $sideCarat : null,
+            $sideFixed > 0 ? $sideFixed : null
         );
         $claritySuffix = $d > 0 ? " ({$firstClarity})" : '';
         $text = 'Cost: ₹' . number_format($c['cost_with_gst']) . ' + Profit: ₹' . number_format($c['profit_amount']) . ($p > 0 ? " ({$p}%)" : '') . $claritySuffix;
@@ -1205,6 +1155,11 @@ class ProductResource extends Resource
         $diamond = self::resolveDiamondValue($get);
         $profit = self::resolveProfitMargin($get);
         $cutPct = self::resolveCutPricePercent($get);
+        $carat = self::resolveDiamondCarat($get);
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
+        $clarities = self::resolveDiamondClarities($get);
+        $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
         $commonCut = (float) (
             $get('../../attributes.common_cut_price')
@@ -1215,11 +1170,11 @@ class ProductResource extends Resource
         );
         $mrpAttrs = ['cut_price_percent' => $cutPct, 'common_cut_price' => $cutPct > 0 ? null : $commonCut];
 
-        $c10  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '10KT Gold', null, null, $weight, $profit);
-        $c14  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '14KT Gold', null, null, $weight, $profit);
-        $c18  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '18KT Gold', null, null, $weight, $profit);
-        $c22  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '22KT Gold', null, null, $weight, $profit);
-        $cSil = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '925 Silver', null, null, $weight, $profit);
+        $c10  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '10KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+        $c14  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '14KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+        $c18  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '18KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+        $c22  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '22KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+        $cSil = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '925 Silver', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
 
         $set('price_10k',    $c10['final_price']);
         $set('mrp_10k',      \App\Services\BullionPricingService::calculateStrikeMrp($c10['final_price'], $mrpAttrs, $c10['mrp_price']));
@@ -1252,15 +1207,17 @@ class ProductResource extends Resource
         $d = self::resolveDiamondValue($get);
         $p = self::resolveProfitMargin($get);
         $carat = self::resolveDiamondCarat($get);
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
         $clarities = self::resolveDiamondClarities($get);
         $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
         if ($w > 0) {
-            $c10  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '10KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-            $c14  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '14KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-            $c18  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '18KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-            $c22  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '22KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
-            $cSil = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '925 Silver', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity);
+            $c10  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '10KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+            $c14  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '14KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+            $c18  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '18KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+            $c22  = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '22KT Gold', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+            $cSil = \App\Services\BullionPricingService::calculateFinalPrice($w, $m, $d, '925 Silver', null, null, $w, $p, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
 
             $set('attributes.preview_10k', number_format($c10['final_price']));
             $set('attributes.preview_14k', number_format($c14['final_price']));
@@ -1294,6 +1251,8 @@ class ProductResource extends Resource
         $profit = self::resolveProfitMargin($get);
         $cutPct = self::resolveCutPricePercent($get);
         $carat = self::resolveDiamondCarat($get);
+        $sideCarat = self::resolveSideDiamondCarat($get);
+        $sideFixed = self::resolveSideDiamondFixedValue($get);
         $clarities = self::resolveDiamondClarities($get);
         $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
@@ -1309,11 +1268,11 @@ class ProductResource extends Resource
         foreach ($variants as $index => $variant) {
             $weight = (float) ($variant['weight_grams'] ?? 0);
             if ($weight > 0) {
-                $c10  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '10KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity);
-                $c14  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '14KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity);
-                $c18  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '18KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity);
-                $c22  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '22KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity);
-                $cSil = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '925 Silver', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity);
+                $c10  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '10KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+                $c14  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '14KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+                $c18  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '18KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+                $c22  = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '22KT Gold', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
+                $cSil = \App\Services\BullionPricingService::calculateFinalPrice($weight, $making, $diamond, '925 Silver', null, null, $weight, $profit, $carat > 0 ? $carat : null, $firstClarity, $sideCarat > 0 ? $sideCarat : null, $sideFixed > 0 ? $sideFixed : null);
 
                 $variants[$index]['price_10k']    = $c10['final_price'];
                 $variants[$index]['price_14k']    = $c14['final_price'];
