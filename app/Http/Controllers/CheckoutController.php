@@ -300,13 +300,19 @@ class CheckoutController extends Controller
                 $selectedCarat = $hasCenter
                     ? ($authItem['options']['diamond_carat'] ?? ($authItem['options']['carat'] ?? (!empty($prod->diamond_carat_options) ? $prod->diamond_carat_options[0] : ($prod->diamond_carat_weight . ' ct'))))
                     : ($prod->diamond_carat ?: null);
-                $selectedSideCarat = $authItem['options']['side_diamond_carat'] ?? ($prod->side_diamond_carat_weight > 0 ? $prod->side_diamond_carat_weight . ' ct' : null);
+                $centerCtForSide = ($hasCenter && !empty($selectedCarat) && preg_match('/([\d\.]+)/', (string) $selectedCarat, $cm))
+                    ? (float) $cm[1]
+                    : null;
+                $resolvedSideCt = $prod->resolveSideDiamondCaratForCenter($centerCtForSide);
+                $selectedSideCarat = $resolvedSideCt > 0 ? ($resolvedSideCt . ' ct') : null;
                 $selectedClarity = $authItem['options']['diamond_clarity'] ?? ($authItem['options']['clarity'] ?? ($prod->diamond_clarities[0] ?? null));
                 if (!empty($selectedCarat)) {
                     $authItem['options']['diamond_carat'] = $selectedCarat;
                 }
                 if (!empty($selectedSideCarat)) {
                     $authItem['options']['side_diamond_carat'] = $selectedSideCarat;
+                } else {
+                    unset($authItem['options']['side_diamond_carat']);
                 }
                 if (!empty($selectedClarity)) {
                     $authItem['options']['diamond_clarity'] = $selectedClarity;

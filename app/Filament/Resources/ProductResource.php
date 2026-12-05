@@ -315,7 +315,7 @@ class ProductResource extends Resource
                                     ->suffix('ct')
                                     ->placeholder('0.00')
                                     ->helperText(function (Forms\Get $get) {
-                                        $sideCt = self::resolveSideDiamondCarat($get);
+                                        $sideCt = self::resolveDefaultSideDiamondCarat($get);
                                         if ($sideCt > 0) {
                                             $clarities = self::resolveDiamondClarities($get);
                                             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
@@ -386,6 +386,10 @@ class ProductResource extends Resource
                                         $set('attributes.diamond_carat', 1.0);
                                     }
 
+                                    if ($get('attributes.use_center_side_map') || !empty(self::resolveCenterSideMapRaw($get))) {
+                                        self::syncCenterSideMapRows($get, $set);
+                                    }
+
                                     self::syncAllPricesAndPreviews($get, $set);
                                 }),
                         ])->columnSpanFull(),
@@ -412,8 +416,63 @@ class ProductResource extends Resource
                                         $set('attributes.diamond_carat', (float) $m[1]);
                                     }
                                 }
+                                if ($get('attributes.use_center_side_map') || !empty(self::resolveCenterSideMapRaw($get))) {
+                                    self::syncCenterSideMapRows($get, $set);
+                                }
                                 self::syncAllPricesAndPreviews($get, $set);
                             })
+                            ->columnSpanFull(),
+
+                        Forms\Components\Toggle::make('attributes.use_center_side_map')
+                            ->label('Customize Side Diamond Weight per Center Size')
+                            ->helperText('Enable if side diamonds change per center size (e.g. 1 ct → 0.50 ct, 5 ct → 0.25 ct).')
+                            ->dehydrated(false)
+                            ->visible(fn (Forms\Get $get) => !empty(self::resolveDiamondCaratOptions($get)) || !empty(self::resolveCenterSideMapRaw($get)))
+                            ->afterStateHydrated(function (Forms\Components\Toggle $component, Forms\Get $get) {
+                                $component->state(!empty(self::resolveCenterSideMapRaw($get)));
+                            })
+                            ->live()
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                if ($state) {
+                                    self::syncCenterSideMapRows($get, $set);
+                                } else {
+                                    $set('attributes.center_carat_side_map', []);
+                                }
+                                self::syncAllPricesAndPreviews($get, $set);
+                            })
+                            ->columnSpanFull(),
+
+                        Forms\Components\Repeater::make('attributes.center_carat_side_map')
+                            ->label('Side Diamond Weight by Center Size')
+                            ->helperText('Enter side carat (ct) per center size — blank falls back to Fixed Diamond Weight.')
+                            ->visible(fn (Forms\Get $get) => (bool) $get('attributes.use_center_side_map') || !empty(self::resolveCenterSideMapRaw($get)))
+                            ->schema([
+                                Forms\Components\Hidden::make('center_carat'),
+
+                                Forms\Components\TextInput::make('side_carat')
+                                    ->hiddenLabel()
+                                    ->prefix(fn (Forms\Get $get) => ($get('center_carat') ?: 'Center') . ' · Side')
+                                    ->numeric()
+                                    ->step('any')
+                                    ->minValue(0)
+                                    ->nullable()
+                                    ->suffix('ct')
+                                    ->placeholder('0.00')
+                                    ->extraInputAttributes(['class' => '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none', 'inputmode' => 'decimal'])
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn ($state, Forms\Set $set, Forms\Get $get) => self::syncAllPricesAndPreviews($get, $set)),
+                            ])
+                            ->grid([
+                                'default' => 1,
+                                'sm'      => 2,
+                                'md'      => 3,
+                                'lg'      => 4,
+                            ])
+                            ->defaultItems(0)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->reorderable(false)
+                            ->collapsible(false)
                             ->columnSpanFull(),
 
                         // 2. Diamond Clarity Selection (VVS1, VVS2, VS1, VS2, Moissanite)
@@ -925,7 +984,53 @@ class ProductResource extends Resource
         return 0.0;
     }
 
-    public static function resolveSideDiamondCarat(Forms\Get $get): float
+    public static function resolveCenterSideMapRaw(Forms\Get $get): array
+    {
+        $val = $get('attributes.center_carat_side_map')
+            ?? $get('../../center_carat_side_map')
+            ?? $get('../../../attributes.center_carat_side_map')
+            ?? $get('../../attributes.center_carat_side_map')
+            ?? $get('data.attributes.center_carat_side_map', isAbsolute: true)
+            ?? $get('attributes.center_carat_side_map', isAbsolute: true);
+
+        return is_array($val) ? $val : [];
+    }
+
+    public static function syncCenterSideMapRows(Forms\Get $get, Forms\Set $set): void
+    {
+        $options = self::resolveDiamondCaratOptions($get);
+        $existing = self::resolveCenterSideMapRaw($get);
+        $defaultSide = self::resolveDefaultSideDiamondCarat($get);
+
+        $existingByKey = [];
+        foreach ($existing as $key => $row) {
+            $cRaw = is_array($row) ? ($row['center_carat'] ?? $row['center'] ?? null) : $key;
+            $sRaw = is_array($row) ? ($row['side_carat'] ?? $row['side'] ?? null) : $row;
+            if ($cRaw !== null && $cRaw !== '' && preg_match('/([\d\.]+)/', (string) $cRaw, $m)) {
+                $existingByKey[sprintf('%.3f', round((float) $m[1], 3))] = $sRaw;
+            }
+        }
+
+        $synced = [];
+        foreach ($options as $opt) {
+            if (!preg_match('/([\d\.]+)/', (string) $opt, $m)) {
+                continue;
+            }
+            $canonicalKey = sprintf('%.3f', round((float) $m[1], 3));
+            $sideVal = array_key_exists($canonicalKey, $existingByKey) && $existingByKey[$canonicalKey] !== '' && $existingByKey[$canonicalKey] !== null
+                ? $existingByKey[$canonicalKey]
+                : ($defaultSide > 0 ? $defaultSide : null);
+
+            $synced[] = [
+                'center_carat' => (string) $opt,
+                'side_carat'   => $sideVal,
+            ];
+        }
+
+        $set('attributes.center_carat_side_map', $synced);
+    }
+
+    public static function resolveDefaultSideDiamondCarat(Forms\Get $get): float
     {
         $val = $get('attributes.side_diamond_carat')
             ?? $get('../../side_diamond_carat')
@@ -940,6 +1045,32 @@ class ProductResource extends Resource
         }
 
         return 0.0;
+    }
+
+    public static function resolveSideDiamondCarat(Forms\Get $get): float
+    {
+        $centerCt = self::resolveDiamondCarat($get);
+        $rawMap = self::resolveCenterSideMapRaw($get);
+        if ($centerCt > 0 && !empty($rawMap)) {
+            $targetKey = sprintf('%.3f', round($centerCt, 3));
+            foreach ($rawMap as $key => $entry) {
+                $cRaw = is_array($entry) ? ($entry['center_carat'] ?? $entry['center'] ?? null) : $key;
+                $sRaw = is_array($entry) ? ($entry['side_carat'] ?? $entry['side'] ?? null) : $entry;
+                if ($cRaw === null || $cRaw === '' || $sRaw === null || $sRaw === '') {
+                    continue;
+                }
+                if (preg_match('/([\d\.]+)/', (string) $cRaw, $m) && sprintf('%.3f', round((float) $m[1], 3)) === $targetKey) {
+                    if (is_numeric($sRaw)) {
+                        return max(0.0, (float) $sRaw);
+                    }
+                    if (preg_match('/([\d\.]+)/', (string) $sRaw, $sm)) {
+                        return max(0.0, (float) $sm[1]);
+                    }
+                }
+            }
+        }
+
+        return self::resolveDefaultSideDiamondCarat($get);
     }
 
     public static function resolveSideDiamondFixedValue(Forms\Get $get): float

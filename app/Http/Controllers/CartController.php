@@ -18,22 +18,34 @@ class CartController extends Controller
     private function prepareProductOptions(Product $product, array $options): array
     {
         $hasCenterDiamonds = $product->diamond_carat_weight > 0 || !empty($product->diamond_carat_options);
-        $hasSideDiamonds = $product->side_diamond_carat_weight > 0;
-        $hasAnyDiamonds = $hasCenterDiamonds || $hasSideDiamonds || $product->side_diamond_fixed_value > 0;
+        $centerCt = 0.0;
 
-        if ($hasAnyDiamonds) {
-            if ($hasCenterDiamonds && empty($options['diamond_carat']) && empty($options['carat'])) {
+        if ($hasCenterDiamonds) {
+            if (empty($options['diamond_carat']) && empty($options['carat'])) {
                 $options['diamond_carat'] = !empty($product->diamond_carat_options)
                     ? $product->diamond_carat_options[0]
                     : ($product->diamond_carat_weight . ' ct');
             }
-            if ($hasSideDiamonds && empty($options['side_diamond_carat'])) {
-                $options['side_diamond_carat'] = $product->side_diamond_carat_weight . ' ct';
+            $selectedCenterRaw = $options['diamond_carat'] ?? ($options['carat'] ?? null);
+            if ($selectedCenterRaw !== null && preg_match('/([\d\.]+)/', (string) $selectedCenterRaw, $m)) {
+                $centerCt = (float) $m[1];
+            } elseif ($product->diamond_carat_weight > 0) {
+                $centerCt = $product->diamond_carat_weight;
             }
-            if (empty($options['diamond_clarity']) && empty($options['clarity'])) {
-                $clarities = $product->diamond_clarities;
-                $options['diamond_clarity'] = !empty($clarities) ? $clarities[0] : 'VVS1';
-            }
+        }
+
+        // Authoritatively resolve Side / Pavé diamond weight for the chosen Center carat
+        $resolvedSideCt = $product->resolveSideDiamondCaratForCenter($centerCt > 0 ? $centerCt : null);
+        if ($resolvedSideCt > 0) {
+            $options['side_diamond_carat'] = $resolvedSideCt . ' ct';
+        } else {
+            unset($options['side_diamond_carat']);
+        }
+
+        $hasAnyDiamonds = $hasCenterDiamonds || $resolvedSideCt > 0 || $product->side_diamond_fixed_value > 0;
+        if ($hasAnyDiamonds && empty($options['diamond_clarity']) && empty($options['clarity'])) {
+            $clarities = $product->diamond_clarities;
+            $options['diamond_clarity'] = !empty($clarities) ? $clarities[0] : 'VVS1';
         }
         if (!empty($product->diamond_color) && empty($options['diamond_color'])) {
             $options['diamond_color'] = $product->diamond_color;

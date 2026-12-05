@@ -571,7 +571,7 @@ class BullionPricingService
             $diamondCarat = 0.0;
         }
 
-        $sideCarat = $product->side_diamond_carat_weight;
+        $sideCarat = $product->resolveSideDiamondCaratForCenter($diamondCarat > 0 ? $diamondCarat : null);
         $sideFixedVal = $product->side_diamond_fixed_value;
 
         $isDynamic = ($product->base_gold_weight > 0

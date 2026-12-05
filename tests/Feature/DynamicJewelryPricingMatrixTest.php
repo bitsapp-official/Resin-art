@@ -1215,6 +1215,237 @@ class DynamicJewelryPricingMatrixTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
     }
+
+    public function test_variable_side_diamond_carat_decreases_and_increases_per_center_size_without_changing_gold_weight(): void
+    {
+        SiteSetting::set('gold_rate_18kt', '5700', 'general');
+        SiteSetting::set('diamond_rate_vvs1', '20000', 'general');
+        SiteSetting::set('diamond_rate_vs1', '10000', 'general');
+
+        $category = \App\Models\Category::create(['name' => 'Side Stone Rings', 'slug' => 'side-stone-rings', 'is_active' => true]);
+
+        // Gold 4.0g fixed across all center sizes (no gold weight change), Making 500/g:
+        // Gold = 4 * 5700 = 22800; Making = 4 * 500 = 2000; Base Metal+Making = 24800
+        // 1.00 ct center + 0.50 ct side = 1.50 ct -> Diamond (VVS1) = 30000 -> Subtotal = 54800 -> *1.03 = 56444
+        // 2.00 ct center (unmapped -> falls back to default side 0.50 ct) = 2.50 ct -> Diamond = 50000 -> Subtotal = 74800 -> *1.03 = 77044
+        // 3.00 ct center + 0.35 ct side = 3.35 ct -> Diamond = 67000 -> Subtotal = 91800 -> *1.03 = 94554
+        // 5.00 ct center + 0.25 ct side = 5.25 ct -> Diamond = 105000 -> Subtotal = 129800 -> *1.03 = 133694
+        $product = Product::create([
+            'name' => 'Signature Tapered Side-Stone Solitaire Ring',
+            'slug' => 'signature-tapered-side-stone-ring',
+            'category_id' => $category->id,
+            'price' => 60000,
+            'stock' => 5,
+            'inventory_type' => 'MADE_TO_ORDER',
+            'status' => 'published',
+            'attributes' => [
+                'pricing_mode' => 'dynamic',
+                'gold_weight_grams' => 4.0,
+                'making_charge' => 500,
+                'diamond_carat' => 1.0,
+                'side_diamond_carat' => 0.50,
+                'diamond_carat_options' => ['1.00 ct', '2.00 ct', '3.00 ct', '5.00 ct'],
+                'center_carat_side_map' => [
+                    ['center_carat' => '1.00 ct', 'side_carat' => 0.50],
+                    ['center_carat' => '2.00 ct', 'side_carat' => null],
+                    ['center_carat' => '3.00 ct', 'side_carat' => 0.35],
+                    ['center_carat' => '5.00 ct', 'side_carat' => 0.25],
+                ],
+                'diamond_clarities' => ['VVS1', 'VS1'],
+                'gold_purities' => ['18KT Gold'],
+                'metal_colors' => ['White Gold'],
+            ],
+        ]);
+
+        // Effective default price matches 1.00 ct center + 0.50 ct side
+        $this->assertEquals(56444.0, (float) $product->effective_price);
+        $this->assertEquals(0.50, $product->resolveSideDiamondCaratForCenter(1.0));
+        $this->assertEquals(0.50, $product->resolveSideDiamondCaratForCenter(2.0)); // fallback to side_diamond_carat
+        $this->assertEquals(0.35, $product->resolveSideDiamondCaratForCenter(3.0));
+        $this->assertEquals(0.25, $product->resolveSideDiamondCaratForCenter(5.0));
+
+        $this->assertEquals(56444.0, BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold', 'diamond_carat' => '1.00 ct', 'diamond_clarity' => 'VVS1',
+        ]));
+        $this->assertEquals(77044.0, BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold', 'diamond_carat' => '2.00 ct', 'diamond_clarity' => 'VVS1',
+        ]));
+        $this->assertEquals(94554.0, BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold', 'diamond_carat' => '3.00 ct', 'diamond_clarity' => 'VVS1',
+        ]));
+        $this->assertEquals(133694.0, BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold', 'diamond_carat' => '5.00 ct', 'diamond_clarity' => 'VVS1',
+        ]));
+
+        // Clarity change (VS1 @ 10000/ct) on 5.00 ct + 0.25 ct: 24800 + 52500 = 77300 -> *1.03 = 79619
+        $this->assertEquals(79619.0, BullionPricingService::resolveItemPrice($product, [
+            'gold_purity' => '18KT Gold', 'diamond_carat' => '5.00 ct', 'diamond_clarity' => 'VS1',
+        ]));
+
+        // Storefront renders dynamic centerCaratSideMap & activeSideCarat JS
+        $response = $this->get(route('shop.show', $product->slug));
+        $response->assertStatus(200);
+        $response->assertSee('centerCaratSideMap');
+        $response->assertSee('activeSideCarat');
+        $response->assertSee('5.000', false);
+        $response->assertSee('0.25', false);
+
+        // Security check: tampering options[side_diamond_carat] on cart add is overridden server-side to 0.25 ct
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'options' => [
+                'gold_purity' => '18KT Gold',
+                'metal_color' => 'White Gold',
+                'diamond_carat' => '5.00 ct',
+                'side_diamond_carat' => '0.99 ct',
+                'diamond_clarity' => 'VVS1',
+            ],
+        ])->assertRedirect();
+
+        $cartItem = \App\Models\Cart::current()->items()->first();
+        $this->assertNotNull($cartItem);
+        $this->assertEquals(133694.0, (float) $cartItem->price);
+        $this->assertEquals('5.00 ct', $cartItem->options['diamond_carat'] ?? null);
+        $this->assertEquals('0.25 ct', $cartItem->options['side_diamond_carat'] ?? null);
+    }
+
+    public function test_checkout_preserves_authoritative_per_center_side_diamond_carat_in_order_snapshot(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        config([
+            'services.razorpay.key' => 'rzp_test_mock_key_12345',
+            'services.razorpay.secret' => 'rzp_test_mock_secret_12345',
+            'services.razorpay.currency' => 'INR',
+        ]);
+
+        SiteSetting::set('gold_rate_18kt', '5700', 'general');
+        SiteSetting::set('diamond_rate_vvs1', '20000', 'general');
+
+        $product = Product::create([
+            'name' => 'Cathedral Halo Ring Dynamic Side',
+            'slug' => 'cathedral-halo-ring-dynamic-side',
+            'price' => 150000,
+            'stock' => 5,
+            'inventory_type' => 'MADE_TO_ORDER',
+            'status' => 'published',
+            'attributes' => [
+                'pricing_mode' => 'dynamic',
+                'gold_weight_grams' => 4.0,
+                'making_charge' => 500,
+                'diamond_carat' => 3.0,
+                'side_diamond_carat' => 0.66,
+                'diamond_carat_options' => ['3.00 ct', '5.00 ct'],
+                'center_carat_side_map' => [
+                    ['center_carat' => '3.00 ct', 'side_carat' => 0.66],
+                    ['center_carat' => '5.00 ct', 'side_carat' => 0.69],
+                ],
+                'diamond_clarities' => ['VVS1'],
+                'gold_purities' => ['18KT Gold'],
+                'metal_colors' => ['White Gold'],
+            ],
+        ]);
+
+        // Expected for 5.00 ct + 0.69 ct:
+        // Gold 22800 + Making 2000 + Diamond (5.69 * 20000 = 113800) = 138600 -> *1.03 = 142758
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'options' => [
+                'gold_purity' => '18KT Gold',
+                'metal_color' => 'White Gold',
+                'diamond_carat' => '5.00 ct',
+                'diamond_clarity' => 'VVS1',
+            ],
+        ])->assertRedirect();
+
+        // Simulate stale/tampered side_diamond_carat in cart item options
+        $cartItem = CartItem::where('product_id', $product->id)->first();
+        $opts = $cartItem->options;
+        $opts['side_diamond_carat'] = '0.10 ct';
+        $cartItem->update(['options' => $opts, 'price' => 100.00]);
+
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => function ($request) {
+                $data = $request->data();
+                return Http::response([
+                    'id' => 'order_side_dynamic_999',
+                    'amount' => $data['amount'],
+                    'currency' => $data['currency'],
+                    'status' => 'created',
+                ], 200);
+            },
+        ]);
+
+        $this->post(route('checkout.process'), [
+            'full_name' => 'Meera Kapoor',
+            'email' => $user->email,
+            'phone' => '+91 98201 55555',
+            'address_line_1' => '14 Marine Drive',
+            'city' => 'Mumbai',
+            'state' => 'Maharashtra',
+            'postal_code' => '400020',
+            'country' => 'India',
+            'payment_method' => 'razorpay',
+            'same_as_shipping' => '1',
+        ])->assertRedirect();
+
+        $order = Order::where('user_id', $user->id)->latest()->first();
+        $this->assertNotNull($order);
+        $orderItem = $order->items()->first();
+        $this->assertNotNull($orderItem);
+        $this->assertEquals(142758.0, (float) $orderItem->unit_price);
+        $this->assertEquals('5.00 ct', $orderItem->options['diamond_carat'] ?? null);
+        $this->assertEquals('0.69 ct', $orderItem->options['side_diamond_carat'] ?? null);
+    }
+
+    public function test_admin_product_form_supports_per_center_side_diamond_weight_mapping(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin-sidemap@solitairefinejewels.com',
+            'is_admin' => true,
+        ]);
+
+        $this->actingAs($admin, 'admin');
+
+        $category = \App\Models\Category::create(['name' => 'Custom Side Solitaires', 'slug' => 'custom-side-solitaires', 'is_active' => true]);
+
+        \Livewire\Livewire::test(\App\Filament\Resources\ProductResource\Pages\CreateProduct::class)
+            ->fillForm([
+                'name' => 'Imperial Tapered Band Solitaire',
+                'slug' => 'imperial-tapered-band-solitaire',
+                'category_id' => $category->id,
+                'attributes' => [
+                    'gold_weight_grams' => 4.2,
+                    'making_charge' => 750,
+                    'diamond_carat' => 1.0,
+                    'side_diamond_carat' => 0.50,
+                    'diamond_carat_options' => ['1.00 ct', '5.00 ct'],
+                    'use_center_side_map' => true,
+                    'center_carat_side_map' => [
+                        ['center_carat' => '1.00 ct', 'side_carat' => 0.50],
+                        ['center_carat' => '5.00 ct', 'side_carat' => 0.25],
+                    ],
+                    'diamond_clarities' => ['VVS1', 'VS1'],
+                    'gold_purities' => ['18KT Gold'],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $created = Product::where('slug', 'imperial-tapered-band-solitaire')->first();
+        $this->assertNotNull($created);
+        $this->assertEquals(0.50, $created->resolveSideDiamondCaratForCenter(1.0));
+        $this->assertEquals(0.25, $created->resolveSideDiamondCaratForCenter(5.0));
+
+        // Edit page should hydrate use_center_side_map as ON automatically
+        \Livewire\Livewire::test(\App\Filament\Resources\ProductResource\Pages\EditProduct::class, ['record' => $created->getRouteKey()])
+            ->assertFormSet([
+                'attributes.use_center_side_map' => true,
+            ]);
+    }
 }
 
 

@@ -209,6 +209,75 @@ class Product extends Model
         return 0.0;
     }
 
+    /**
+     * Normalize `attributes.center_carat_side_map` into canonical float-keyed map:
+     * ['1.000' => 0.50, '5.000' => 0.25].
+     */
+    public function getNormalizedCenterSideWeightsAttribute(): array
+    {
+        $attrs = $this->jewellery_attributes;
+        $rawMap = $attrs['center_carat_side_map'] ?? null;
+        if (!is_array($rawMap) || empty($rawMap)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($rawMap as $key => $entry) {
+            $centerRaw = null;
+            $sideRaw = null;
+
+            if (is_array($entry)) {
+                $centerRaw = $entry['center_carat'] ?? $entry['center'] ?? null;
+                $sideRaw = $entry['side_carat'] ?? $entry['side'] ?? null;
+            } else {
+                $centerRaw = $key;
+                $sideRaw = $entry;
+            }
+
+            if ($centerRaw === null || $centerRaw === '' || $sideRaw === null || $sideRaw === '') {
+                continue;
+            }
+
+            $centerCt = is_numeric($centerRaw)
+                ? (float) $centerRaw
+                : (preg_match('/([\d\.]+)/', (string) $centerRaw, $m) ? (float) $m[1] : 0.0);
+
+            if ($centerCt <= 0) {
+                continue;
+            }
+
+            $sideCt = is_numeric($sideRaw)
+                ? max(0.0, (float) $sideRaw)
+                : (preg_match('/([\d\.]+)/', (string) $sideRaw, $m) ? max(0.0, (float) $m[1]) : null);
+
+            if ($sideCt === null) {
+                continue;
+            }
+
+            $canonicalKey = sprintf('%.3f', round($centerCt, 3));
+            $normalized[$canonicalKey] = round($sideCt, 3);
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Resolve effective Side/Pavé diamond weight (ct) for a given Center Stone carat,
+     * honoring per-center overrides when configured and falling back to fixed side weight.
+     */
+    public function resolveSideDiamondCaratForCenter(?float $centerCarat = null): float
+    {
+        $map = $this->normalized_center_side_weights;
+        if ($centerCarat !== null && $centerCarat > 0 && !empty($map)) {
+            $key = sprintf('%.3f', round($centerCarat, 3));
+            if (array_key_exists($key, $map)) {
+                return (float) $map[$key];
+            }
+        }
+
+        return $this->side_diamond_carat_weight;
+    }
+
     public function getSideDiamondCaratWeightAttribute(): float
     {
         $attrs = $this->jewellery_attributes;
@@ -236,13 +305,15 @@ class Product extends Model
 
     public function getTotalDiamondCaratWeightAttribute(): float
     {
-        return round($this->diamond_carat_weight + $this->side_diamond_carat_weight, 3);
+        $centerCt = $this->diamond_carat_weight;
+        $sideCt = $this->resolveSideDiamondCaratForCenter($centerCt > 0 ? $centerCt : null);
+        return round($centerCt + $sideCt, 3);
     }
 
     public function getDiamondStoneValueAttribute(): float
     {
         $centerCt = $this->diamond_carat_weight;
-        $sideCt = $this->side_diamond_carat_weight;
+        $sideCt = $this->resolveSideDiamondCaratForCenter($centerCt > 0 ? $centerCt : null);
         $sideFixed = $this->side_diamond_fixed_value;
 
         if ($centerCt > 0 || $sideCt > 0 || $sideFixed > 0) {
@@ -353,7 +424,7 @@ class Product extends Model
             }
 
             $diamondCarat = $this->diamond_carat_weight;
-            $sideCarat = $this->side_diamond_carat_weight;
+            $sideCarat = $this->resolveSideDiamondCaratForCenter($diamondCarat > 0 ? $diamondCarat : null);
             $sideFixed = $this->side_diamond_fixed_value;
             $clarities = $this->diamond_clarities;
             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
@@ -449,6 +520,8 @@ class Product extends Model
             }
 
             $diamondCarat = $this->diamond_carat_weight;
+            $sideCarat = $this->resolveSideDiamondCaratForCenter($diamondCarat > 0 ? $diamondCarat : null);
+            $sideFixed = $this->side_diamond_fixed_value;
             $clarities = $this->diamond_clarities;
             $firstClarity = !empty($clarities) ? $clarities[0] : 'VVS1';
 
@@ -462,7 +535,9 @@ class Product extends Model
                 null,
                 $this->profit_margin_percent,
                 $diamondCarat > 0 ? $diamondCarat : null,
-                $firstClarity
+                $firstClarity,
+                $sideCarat > 0 ? $sideCarat : null,
+                $sideFixed > 0 ? $sideFixed : null
             );
             return (float) $calc['mrp_price'];
         }
@@ -761,7 +836,7 @@ class Product extends Model
         if (!empty($attrs['diamond_clarities']) && is_array($attrs['diamond_clarities'])) {
             return array_values(array_filter($attrs['diamond_clarities']));
         }
-        if ($this->diamond_carat_weight > 0 || $this->side_diamond_carat_weight > 0) {
+        if ($this->diamond_carat_weight > 0 || $this->side_diamond_carat_weight > 0 || !empty($this->normalized_center_side_weights)) {
             return \App\Services\BullionPricingService::DIAMOND_CLARITIES;
         }
         return [];
